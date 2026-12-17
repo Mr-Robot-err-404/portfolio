@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/Mr-Robot-err-404/portfolio/pkg/writing"
 	"github.com/gorilla/websocket"
 )
 
@@ -64,13 +65,17 @@ func main() {
 	})))
 
 	server := newServer()
+	list := writing.ArticleList()
 
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.Handle("/", http.FileServer(http.Dir("web")))
 	mux.Handle("GET /{$}", http.RedirectHandler("/portfolio/", http.StatusFound))
-	// mux.HandleFunc("GET /writing/{$}", writing.index)
-	// mux.HandleFunc("GET /writing/{slug}", writing.article)
+
+	mux.HandleFunc("GET /writing/{$}", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(list)
+	})
 	mux.HandleFunc("/shell", server.websocket)
 
 	httpServer := &http.Server{
