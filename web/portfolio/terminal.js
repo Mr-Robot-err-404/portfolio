@@ -3,7 +3,16 @@
 /** @typedef {import("./types.js").XTermGlobals} XTermGlobals */
 
 const root = document.documentElement;
-const styles = getComputedStyle(root);
+
+function terminalTheme() {
+  const styles = getComputedStyle(root);
+  return {
+    background: styles.getPropertyValue("--surface").trim(),
+    foreground: styles.getPropertyValue("--text").trim(),
+    cursor: styles.getPropertyValue("--accent").trim(),
+    green: styles.getPropertyValue("--accent").trim(),
+  };
+}
 
 const xtermGlobals = /** @type {XTermGlobals} */ (/** @type {unknown} */ (window));
 const XTerm = xtermGlobals.Terminal;
@@ -15,12 +24,11 @@ const terminal = new XTerm({
   fontFamily: '"IBM Plex Mono", monospace',
   fontSize: 14,
   lineHeight: 1,
-  theme: {
-    background: styles.getPropertyValue("--surface").trim(),
-    foreground: styles.getPropertyValue("--text").trim(),
-    cursor: styles.getPropertyValue("--accent").trim(),
-    green: styles.getPropertyValue("--accent").trim(),
-  },
+  theme: terminalTheme(),
+});
+
+document.querySelector("#theme")?.addEventListener("change", () => {
+  terminal.options.theme = terminalTheme();
 });
 const fit = new XTermFitAddon();
 
