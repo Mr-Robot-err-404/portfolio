@@ -1,3 +1,35 @@
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/plex-mono.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/plex-mono-italic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/plex-sans.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("fonts/plex-sans-italic.woff2") format("woff2");
+}
+
 :root {
   color-scheme: light;
   --paper: #f3efe6;
@@ -173,15 +205,10 @@ sup a { color: var(--schultz); }
 .posts a { font-size: 16px; }
 .posts p { margin: 0; color: var(--faded); font-size: 14px; }
 
-@media (max-width: 1400px) {
+@media (max-width: 1480px) {
+  :root { --gap: 0px; }
+  .meta { display: none; }
   .note { float: none; display: block; width: auto; margin: var(--s2) 0 0 var(--s3); }
-}
-
-@media (max-width: 1260px) {
-  :root { --cols: 0 minmax(0, var(--measure)) 0; --gap: 0px; }
-  .site, .layout, .index { justify-content: center; }
-  .meta { grid-column: 2; position: static; justify-self: start; width: auto; margin-bottom: 24px; }
-  .layout > article { grid-row: 2; }
 }
 
 @media (max-width: 760px) {
