@@ -68,6 +68,9 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.Handle("/", http.FileServer(http.Dir("web")))
+	mux.Handle("GET /{$}", http.RedirectHandler("/portfolio/", http.StatusFound))
+	// mux.HandleFunc("GET /writing/{$}", writing.index)
+	// mux.HandleFunc("GET /writing/{slug}", writing.article)
 	mux.HandleFunc("/shell", server.websocket)
 
 	httpServer := &http.Server{
