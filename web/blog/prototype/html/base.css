@@ -86,14 +86,15 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   -webkit-user-select: none;
 }
 .site > * { grid-row: 1; }
-.mark { color: var(--ink); font-size: 15.5px; }
+.mark { justify-self: start; color: var(--ink); font-size: 15.5px; }
 .mark span { color: var(--schultz); }
 .mark:hover { text-decoration: none; }
 .site nav { display: flex; gap: 24px; justify-self: end; font-size: 13px; }
 .site nav a { color: var(--faded); }
+.mark, .site nav a { margin-block: -8px; padding-block: 8px; }
 .site nav a:hover, .site nav [aria-current] { color: var(--ink); text-decoration: none; }
 
-.theme { display: flex; align-items: center; color: var(--faded); cursor: pointer; }
+.theme { display: flex; align-items: center; margin: -8px -14px; padding: 8px 14px; color: var(--faded); cursor: pointer; }
 .theme:hover { color: var(--schultz); }
 .theme input { position: absolute; opacity: 0; pointer-events: none; }
 .theme:has(input:focus-visible) { outline: 1px solid var(--faded); outline-offset: 4px; }
@@ -111,6 +112,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
   font-size: 13px;
 }
 .date { display: block; margin-bottom: var(--s3); color: var(--faded); }
+.toc { user-select: none; -webkit-user-select: none; }
 .toc p { margin: 0 0 var(--s2); color: var(--schultz); }
 .toc ol { margin: 0; padding: 0; list-style: none; }
 .toc li { margin: 0 0 var(--s1); }
