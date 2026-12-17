@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The abstraction was the problem · Doctor_Schultz</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;1,400&family=IBM+Plex+Sans:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="base.css">
+  </head>
+  <body>
+    <header class="site">
+      <a class="mark" href="base-index.html">Doctor<span>_</span>Schultz</a>
+      <nav>
+        <a href="base-index.html">writing</a>
+        <a href="../../../index.html">portfolio</a>
+        <label class="theme" title="Toggle theme"><input type="checkbox" id="theme" aria-label="Toggle theme">::</label>
+      </nav>
+    </header>
+    <main class="layout">
+      <aside class="meta">
+        <time class="date" datetime="2026-11-28">2026-11-28</time>
+        <nav class="toc" aria-label="Contents">
+          <p>In this post</p>
+          <ol>
+            <li><a href="#layers">Every layer has a cost</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <article>
+        <h1>The abstraction was the problem</h1>
+        <p class="standfirst">Layers that make simple things expensive</p>
+        <p>Someone added a layer so the code would be easier to change. Then someone added another layer so the first layer would be easier to change. Now changing anything means opening seven files and reading interfaces that each promise to explain the next one.</p>
+
+        <h2 id="layers">Every layer has a cost</h2>
+        <p>An abstraction is a bet that you understand the shape of future changes. When the bet is right, it helps. When it is wrong, it becomes the thing you have to work around every day.</p>
+        <blockquote><p>Write the direct version first. Then see what repeats.</p></blockquote>
+
+        <h2>Keep the data in sight</h2>
+        <p>Most programs are moving data from one shape to another. If you can see the data and the code that changes it, you can reason about the program. If you cannot, you are reasoning about diagrams.</p>
+      </article>
+    </main>
+  </body>
+</html>

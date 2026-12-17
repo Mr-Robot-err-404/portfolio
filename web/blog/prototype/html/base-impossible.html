@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The impossible part was the software · Doctor_Schultz</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;1,400&family=IBM+Plex+Sans:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="base.css">
+  </head>
+  <body>
+    <header class="site">
+      <a class="mark" href="base-index.html">Doctor<span>_</span>Schultz</a>
+      <nav>
+        <a href="base-index.html">writing</a>
+        <a href="../../../index.html">portfolio</a>
+        <label class="theme" title="Toggle theme"><input type="checkbox" id="theme" aria-label="Toggle theme">::</label>
+      </nav>
+    </header>
+    <main class="layout">
+      <aside class="meta">
+        <time class="date" datetime="2026-12-17">2026-12-17</time>
+        <nav class="toc" aria-label="Contents">
+          <p>In this post</p>
+          <ol>
+            <li><a href="#impossible">The impossible part</a></li>
+            <li><a href="#game">A thousand puzzles</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <article>
+        <h1>The impossible part was the software</h1>
+        <p class="standfirst">A fictional rant, inspired by Jonathan Blow</p>
+        <p>I clicked the button. The button stopped being a button. It became a spinner.<sup><a href="#note-1" id="ref-1">1</a></sup><span class="note" id="note-1"><sup>1</sup>A very smooth spinner. Sixty frames a second of doing nothing.</span> This is what we've done with decades of progress in computing: we've made the waiting indicator beautiful.</p>
+
+        <h2 id="waiting">A computer waiting on itself</h2>
+        <p>Somewhere in the middle of opening a settings panel, the program asks a server whether I'm allowed to see the settings I already have. That server asks another server.<sup><a href="#note-2" id="ref-2">2</a></sup><span class="note" id="note-2"><sup>2</sup>Nobody on the team can tell you how many. Nobody on the team thinks that is a problem.</span> My machine, which can draw a forest sixty times a second, sits there waiting to show me three checkboxes.</p>
+        <blockquote><p>If the checkbox needs a network connection, I want to know what the network is doing there.</p></blockquote>
+
+        <h2 id="impossible">The impossible part</h2>
+        <p>I wanted undo to work every time. Not just for the move where you push a block, but for the ugly move where you push a block and four other things happen because of it. I kept hearing that we'd need special cases for those.</p>
+        <p>So I took history away from the objects. A move changes the board. Undo restores the board. If a rule depends on something we can't restore, that thing belongs in the board.<sup><a href="#note-3" id="ref-3">3</a></sup><span class="note" id="note-3"><sup>3</sup>This is the whole trick. Most "impossible" problems are a <code>struct</code> that was split across forty files.</span></p>
+        <pre><code><span class="ty">Game</span> :: <span class="kw">struct</span> {
+    board:   <span class="ty">Board</span>,
+    history: [<span class="kw">dynamic</span>]<span class="ty">Board</span>,
+}
+
+<span class="fn">move</span> :: <span class="kw">proc</span>(game: ^<span class="ty">Game</span>, input: <span class="ty">Input</span>) {
+    <span class="fn">append</span>(&amp;game.history, game.board)
+    game.board = <span class="fn">step</span>(game.board, input)
+}
+
+<span class="fn">undo</span> :: <span class="kw">proc</span>(game: ^<span class="ty">Game</span>) {
+    <span class="kw">if</span> <span class="fn">len</span>(game.history) == <span class="num">0</span> <span class="kw">do return</span>
+    game.board = <span class="fn">pop</span>(&amp;game.history) <span class="com">// the whole world, not a diff</span>
+}</code></pre>
+        <p>That's my great impossible achievement: I made the computer remember something.</p>
+
+        <h2 id="game">A thousand puzzles</h2>
+        <p>In <a href="https://www.orderofthesinkingstar.com/"><em>Order of the Sinking Star</em></a>, you learn rules by trying things. If undo feels unreliable, you stop trying things. It doesn't matter how clever the next room is.</p>
+        <p>I want you thinking about the block. The software has one job here, and it's to let you think about the block.</p>
+      </article>
+    </main>
+  </body>
+</html>
