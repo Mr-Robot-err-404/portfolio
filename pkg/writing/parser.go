@@ -18,18 +18,36 @@ type Article struct {
 	subtitle string
 }
 
-func Parse(markdown string) []byte {
+func parse(markdown string, article Article) []byte {
 	var buf bytes.Buffer
 
+	buf.Write(readContent("template/article_start.html"))
+	writeLine(&buf, fmt.Sprintf(`<title>%s :: Doctor_Schultz</title>`, html.EscapeString(article.title)))
+	writeLine(&buf, "</head>")
+	writeLine(&buf, "<body>")
+	buf.Write(readContent("template/header.html"))
+
+	writeLine(&buf, `<main class="layout">`)
+	writeLine(&buf, `<article>`)
+
+	writeLine(&buf, fmt.Sprintf(`<h1>%s</h1>`, html.EscapeString(article.title)))
+	writeLine(&buf, `<div class="byline">`)
+	date := article.date.Format(time.DateOnly)
+	writeLine(&buf, fmt.Sprintf(`<time class="date" datetime="%s">%s</time>`, date, date))
+	writeLine(&buf, fmt.Sprintf(`<p class="standfirst">%s</p>`, html.EscapeString(article.subtitle)))
+	writeLine(&buf, "</div>")
+
+	buf.Write(readContent("template/close_article.html"))
 	return buf.Bytes()
 }
 
-func parseArticles() []Article {
+func ParseArticles() ([]Article, map[string][]byte) {
 	entries, err := content.FS.ReadDir("writing")
 	if err != nil {
 		panic(err)
 	}
 	var articles []Article
+	pages := make(map[string][]byte)
 
 	for _, entry := range entries {
 		if entry.IsDir() {
@@ -45,14 +63,16 @@ func parseArticles() []Article {
 		if err != nil {
 			panic(err)
 		}
-		lines := strings.Split(string(data), "---\n")
+		parts := strings.SplitN(string(data), "---\n", 3)
+		meta := strings.TrimSpace(parts[1])
+		body := strings.TrimSpace(parts[2])
 
-		if len(lines) < 2 || len(strings.TrimSpace(lines[1])) == 0 {
+		if len(meta) == 0 || len(body) == 0 {
 			panic("no metadata found")
 		}
 		article := Article{slug: name}
 
-		for str := range strings.SplitSeq(lines[1], "\n") {
+		for str := range strings.SplitSeq(meta, "\n") {
 			trim := strings.TrimSpace(str)
 
 			if len(str) == 0 {
@@ -67,7 +87,7 @@ func parseArticles() []Article {
 				continue
 			}
 			if ts, ok := strings.CutPrefix(trim, "date:"); ok {
-				date, err := time.Parse("2006-01-02", strings.TrimSpace(ts))
+				date, err := time.Parse(time.DateOnly, strings.TrimSpace(ts))
 				if err != nil {
 					panic(err)
 				}
@@ -79,16 +99,18 @@ func parseArticles() []Article {
 			panic("article metadata incomplete")
 		}
 		articles = append(articles, article)
+		pages[article.slug] = parse(body, article)
 	}
 	slices.SortFunc(articles, func(a, b Article) int { return b.date.Compare(a.date) })
-	return articles
+	return articles, pages
 }
 
-func ArticleList() []byte {
+func ArticleList(articles []Article) []byte {
 	var buf bytes.Buffer
 
-	articles := parseArticles()
 	buf.Write(readContent("template/start.html"))
+	buf.Write(readContent("template/header.html"))
+	buf.Write(readContent("template/list_header.html"))
 
 	for _, item := range articles {
 		writeListItem(&buf, item)

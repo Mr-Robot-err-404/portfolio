@@ -65,16 +65,26 @@ func main() {
 	})))
 
 	server := newServer()
-	list := writing.ArticleList()
+	articles, pages := writing.ParseArticles()
+	list := writing.ArticleList(articles)
 
 	mux := http.NewServeMux()
 	mux.Handle("/static/", http.StripPrefix("/static/", http.FileServer(http.Dir("static"))))
 	mux.Handle("/", http.FileServer(http.Dir("web")))
 	mux.Handle("GET /{$}", http.RedirectHandler("/portfolio/", http.StatusFound))
 
+	mux.HandleFunc("GET /writing/{slug}", func(w http.ResponseWriter, r *http.Request) {
+		slug := r.PathValue("slug")
+		page, ok := pages[slug]
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		writeHTML(w, page)
+	})
+
 	mux.HandleFunc("GET /writing/{$}", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Write(list)
+		writeHTML(w, list)
 	})
 	mux.HandleFunc("/shell", server.websocket)
 
@@ -93,6 +103,11 @@ func main() {
 		"maxPerIP", MaxConnectionsPerIP,
 	)
 	slog.Error("server stopped", "error", httpServer.ListenAndServe())
+}
+
+func writeHTML(w http.ResponseWriter, html []byte) {
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Write(html)
 }
 
 func logLevel() slog.Level {
