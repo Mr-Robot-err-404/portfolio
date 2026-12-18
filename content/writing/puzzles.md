@@ -4,8 +4,6 @@ subtitle: What a room should teach without a tutorial
 date: 2026-11-14
 ---
 
-# A good puzzle says one thing
-
 A puzzle is a sentence written in rules. If the room contains extra words, the player cannot tell which part matters. They stop thinking about the idea and start testing every object at random.
 
 ## Remove until it breaks

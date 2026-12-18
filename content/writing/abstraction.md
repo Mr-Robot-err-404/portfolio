@@ -4,8 +4,6 @@ subtitle: Layers that make simple things expensive
 date: 2026-11-28
 ---
 
-# The abstraction was the problem
-
 Someone added a layer so the code would be easier to change. Then someone added another layer so the first layer would be easier to change. Now changing anything means opening seven files and reading interfaces that each promise to explain the next one.
 
 ## Every layer has a cost

@@ -4,8 +4,6 @@ subtitle: Why waiting for a build is a design problem
 date: 2026-12-10
 ---
 
-# Ten seconds is a bug
-
 A build that takes ten seconds does not cost ten seconds. It costs the thought you were holding when you pressed the key. By the time the program runs, you are checking your phone and the idea has left the building.
 
 ## Nobody budgets for waiting

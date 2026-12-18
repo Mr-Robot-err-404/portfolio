@@ -4,8 +4,6 @@ subtitle: A fictional rant, inspired by Jonathan Blow
 date: 2026-12-17
 ---
 
-# The impossible part was the software
-
 I clicked the button. The button stopped being a button. It became a spinner.[^1] This is what we've done with decades of progress in computing: we've made the waiting indicator beautiful.
 
 ## A computer waiting on itself
