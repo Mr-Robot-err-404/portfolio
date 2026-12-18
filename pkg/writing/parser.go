@@ -72,6 +72,14 @@ func parse(body string, article Article) []byte {
 		}
 		switch rune(line[0]) {
 		case HashTag:
+			title := strings.TrimLeft(line, string(HashTag))
+			n := len(line) - len(title)
+			title = strings.TrimSpace(title)
+
+			fmt.Fprintf(&buf, "<h%d>", n)
+			buf.WriteString(title)
+			writeLine(&buf, fmt.Sprintf("</h%d>", n))
+
 		case RightArrow:
 			line = strings.TrimPrefix(line, string(RightArrow))
 			buf.WriteString("<blockquote><p>")
