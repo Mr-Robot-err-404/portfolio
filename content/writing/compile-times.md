@@ -8,7 +8,7 @@ date: 2026-12-10
 
 A build that takes ten seconds does not cost ten seconds. It costs the thought you were holding when you pressed the key. By the time the program runs, you are checking your phone and the idea has left the building.
 
-## Nobody budgets for waiting <!-- toc: compile -->
+## Nobody budgets for waiting
 
 Teams measure frame time and memory use. They do not measure how long a programmer waits between having an idea and seeing it. That number decides how many experiments you run in a day, so it decides how good the result can get.
 

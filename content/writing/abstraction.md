@@ -8,7 +8,7 @@ date: 2026-11-28
 
 Someone added a layer so the code would be easier to change. Then someone added another layer so the first layer would be easier to change. Now changing anything means opening seven files and reading interfaces that each promise to explain the next one.
 
-## Every layer has a cost <!-- toc: layers -->
+## Every layer has a cost
 
 An abstraction is a bet that you understand the shape of future changes. When the bet is right, it helps. When it is wrong, it becomes the thing you have to work around every day.
 

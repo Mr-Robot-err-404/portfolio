@@ -14,7 +14,7 @@ Somewhere in the middle of opening a settings panel, the program asks a server w
 
 > If the checkbox needs a network connection, I want to know what the network is doing there.
 
-## The impossible part <!-- toc: impossible -->
+## The impossible part
 
 I wanted undo to work every time. Not just for the move where you push a block, but for the ugly move where you push a block and four other things happen because of it. I kept hearing that we'd need special cases for those.
 
@@ -39,7 +39,7 @@ undo :: proc(game: ^Game) {
 
 That's my great impossible achievement: I made the computer remember something.
 
-## A thousand puzzles <!-- toc: game -->
+## A thousand puzzles
 
 In [*Order of the Sinking Star*](https://www.orderofthesinkingstar.com/), you learn rules by trying things. If undo feels unreliable, you stop trying things. It doesn't matter how clever the next room is.
 

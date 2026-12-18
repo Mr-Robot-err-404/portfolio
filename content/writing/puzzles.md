@@ -8,7 +8,7 @@ date: 2026-11-14
 
 A puzzle is a sentence written in rules. If the room contains extra words, the player cannot tell which part matters. They stop thinking about the idea and start testing every object at random.
 
-## Remove until it breaks <!-- toc: remove -->
+## Remove until it breaks
 
 I like taking pieces out of a puzzle until it stops working. The last version that still works is usually the honest one. It says what it means without noise.
 
