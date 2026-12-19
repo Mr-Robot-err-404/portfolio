@@ -174,6 +174,17 @@ func replaceCodeBlocks(in string) []byte {
 	return buf.Bytes()
 }
 
+func prepend(suffix *strings.Builder, current string) {
+	str := suffix.String()
+	suffix.Reset()
+	suffix.WriteString(current)
+
+	if len(str) > 0 {
+		suffix.WriteRune('\n')
+		suffix.WriteString(str)
+	}
+}
+
 func parseFooter(body string) (string, map[uint16]string) {
 	footer := make(map[uint16]string)
 	suffix := strings.Builder{}
@@ -182,13 +193,13 @@ func parseFooter(body string) (string, map[uint16]string) {
 	for _, curr := range slices.Backward(split) {
 		line := strings.TrimSpace(curr)
 		if len(line) == 0 {
+			prepend(&suffix, curr)
 			continue
 		}
 		if line[0] != '[' {
 			break
 		}
-		suffix.WriteString(curr)
-		suffix.WriteRune('\n')
+		prepend(&suffix, curr)
 
 		n, idx := parseNote(line)
 		footer[n] = strings.TrimSpace(line[idx+2:])
