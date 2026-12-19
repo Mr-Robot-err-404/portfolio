@@ -54,8 +54,8 @@ func markdownToHTML(body string, article Article) []byte {
 	block := NoBlock
 	language := Text
 
-	for line := range strings.SplitSeq(body, "\n") {
-		line = strings.TrimSpace(line)
+	for raw := range strings.SplitSeq(body, "\n") {
+		line := strings.TrimSpace(raw)
 
 		if len(line) == 0 {
 			switch block {
@@ -64,13 +64,12 @@ func markdownToHTML(body string, article Article) []byte {
 				block = NoBlock
 
 			case CodeBlock:
+				code.WriteRune('\n')
 			}
 			continue
 		}
 		if rune(line[0]) == Backtick {
 			if block == CodeBlock {
-				fmt.Println("CODE BLOCK HAS ENDED")
-				fmt.Println(code.String())
 				block = NoBlock
 
 				if language == Odin {
@@ -83,7 +82,6 @@ func markdownToHTML(body string, article Article) []byte {
 			block = CodeBlock
 
 			if strings.HasPrefix(line, "```odin") {
-				fmt.Println("ODIN DETECTED!!!")
 				language = Odin
 			}
 			continue
@@ -94,7 +92,8 @@ func markdownToHTML(body string, article Article) []byte {
 			continue
 
 		case CodeBlock:
-			code.WriteString(line)
+			code.WriteString(raw)
+			code.WriteRune('\n')
 			continue
 		}
 		switch rune(line[0]) {
