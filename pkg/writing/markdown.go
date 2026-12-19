@@ -72,7 +72,7 @@ func markdownToHTML(body string, article Article) []byte {
 		}
 		switch block {
 		case ParagraphBlock:
-			paragraph(&buf, line, footer)
+			buf.Write(paragraph(line, footer))
 			continue
 
 		case CodeBlock:
@@ -103,18 +103,20 @@ func markdownToHTML(body string, article Article) []byte {
 		default:
 			block = ParagraphBlock
 			buf.WriteString("<p>")
-			paragraph(&buf, line, footer)
+			buf.Write(paragraph(line, footer))
 		}
 	}
 	buf.Write(readContent("template/close_article.html"))
 	return buf.Bytes()
 }
 
-func paragraph(buf *bytes.Buffer, line string, footer map[uint16]string) {
+func paragraph(line string, footer map[uint16]string) []byte {
+	buf := bytes.Buffer{}
+
 	idx := strings.Index(line, "[^")
 	if idx == -1 {
 		buf.WriteString(line)
-		return
+		return buf.Bytes()
 	}
 	buf.WriteString(line[:idx])
 	rest := line[idx:]
@@ -124,11 +126,40 @@ func paragraph(buf *bytes.Buffer, line string, footer map[uint16]string) {
 	if !ok {
 		fmt.Println("note wasn't found", n)
 		buf.WriteString(line[end:])
-		return
+		return buf.Bytes()
 	}
-	fmt.Fprintf(buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
-	fmt.Fprintf(buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
+	fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
+	fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
 	buf.WriteString(rest[end+1:])
+	return replaceCodeBlocks(buf.String())
+}
+
+func replaceCodeBlocks(in string) []byte {
+	buf := bytes.Buffer{}
+	prev := strings.Builder{}
+
+	for i := 0; i < len(in); i++ {
+		if in[i] != byte(Backtick) {
+			prev.WriteByte(in[i])
+			continue
+		}
+		buf.WriteString(prev.String())
+		prev.Reset()
+
+		rest := in[i+1:]
+		idx := strings.Index(rest, string(Backtick))
+		if idx == -1 {
+			prev.WriteString(rest)
+			break
+		}
+		block := rest[:idx]
+		buf.WriteString("<code>")
+		buf.WriteString(block)
+		buf.WriteString("</code>")
+		i += len(block)
+	}
+	buf.WriteString(prev.String())
+	return buf.Bytes()
 }
 
 func parseFooter(body string) (string, map[uint16]string) {
