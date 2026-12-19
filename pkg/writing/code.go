@@ -19,6 +19,8 @@ const (
 func appendCode(buf *bytes.Buffer, in string, category int) {
 	switch category {
 	case None:
+		buf.WriteString(html.EscapeString(in))
+
 	case Function:
 	case Keyword:
 	case Type:
@@ -44,5 +46,6 @@ func highlightOdin(block string) []byte {
 		}
 		chunk.WriteRune(r)
 	}
+	appendCode(&buf, chunk.String(), category)
 	return buf.Bytes()
 }
