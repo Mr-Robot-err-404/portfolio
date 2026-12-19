@@ -16,6 +16,12 @@ const (
 	CodeBlock
 )
 const (
+	Text int = iota
+	Odin
+	Assembly
+)
+
+const (
 	HashTag    rune = '#'
 	Backtick   rune = '`'
 	RightArrow rune = '>'
@@ -46,6 +52,7 @@ func markdownToHTML(body string, article Article) []byte {
 
 	code := bytes.Buffer{}
 	block := NoBlock
+	language := Text
 
 	for line := range strings.SplitSeq(body, "\n") {
 		line = strings.TrimSpace(line)
@@ -57,6 +64,27 @@ func markdownToHTML(body string, article Article) []byte {
 				block = NoBlock
 
 			case CodeBlock:
+			}
+			continue
+		}
+		if rune(line[0]) == Backtick {
+			if block == CodeBlock {
+				fmt.Println("CODE BLOCK HAS ENDED")
+				fmt.Println(code.String())
+				block = NoBlock
+
+				if language == Odin {
+					buf.Write(highlightOdin(code.String()))
+				}
+				code.Reset()
+				language = Text
+				continue
+			}
+			block = CodeBlock
+
+			if strings.HasPrefix(line, "```odin") {
+				fmt.Println("ODIN DETECTED!!!")
+				language = Odin
 			}
 			continue
 		}
@@ -85,13 +113,6 @@ func markdownToHTML(body string, article Article) []byte {
 			buf.WriteString(line)
 			writeLine(&buf, "</p></blockquote>")
 
-		case Backtick:
-			if block == CodeBlock {
-				block = NoBlock
-				// TODO: highlight code block
-				continue
-			}
-			block = CodeBlock
 		default:
 			block = ParagraphBlock
 			buf.WriteString("<p>")
