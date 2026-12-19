@@ -128,9 +128,9 @@ func paragraph(line string, footer map[uint16]string) []byte {
 	idx := strings.Index(line, "[^")
 	if idx == -1 {
 		buf.WriteString(line)
-		return buf.Bytes()
+		return handleLinks(replaceCodeBlocks(buf.String()))
 	}
-	buf.WriteString(line[:idx])
+	buf.WriteString(html.EscapeString(line[:idx]))
 	rest := line[idx:]
 	n, end := parseNote(rest)
 
@@ -138,15 +138,46 @@ func paragraph(line string, footer map[uint16]string) []byte {
 	if !ok {
 		fmt.Println("note wasn't found", n)
 		buf.WriteString(line[end:])
-		return buf.Bytes()
+		return handleLinks(replaceCodeBlocks(buf.String()))
 	}
 	fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
 	fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
 	buf.WriteString(rest[end+1:])
-	return replaceCodeBlocks(buf.String())
+	return handleLinks(replaceCodeBlocks(buf.String()))
 }
 
-func replaceCodeBlocks(in string) []byte {
+func handleLinks(in string) []byte {
+	buf := bytes.Buffer{}
+	idx := strings.Index(in, "[")
+
+	if idx == -1 {
+		buf.WriteString(in)
+		return buf.Bytes()
+	}
+	buf.WriteString(in[:idx])
+	end := strings.Index(in, "]")
+
+	if end == -1 {
+		buf.WriteString(in[idx+1:])
+		return buf.Bytes()
+	}
+	display := in[idx+1 : end]
+	rest := in[end+1:]
+
+	if !strings.Contains(rest, "(") || !strings.Contains(rest, ")") {
+		buf.WriteString(rest)
+		return buf.Bytes()
+	}
+	open := strings.Index(rest, "(")
+	closer := strings.Index(rest, ")")
+	link := rest[open+1 : closer]
+
+	fmt.Fprintf(&buf, `<a href="%s">%s</a>`, html.EscapeString(link), html.EscapeString(display))
+	buf.WriteString(rest[closer+1:])
+	return buf.Bytes()
+}
+
+func replaceCodeBlocks(in string) string {
 	buf := bytes.Buffer{}
 	prev := strings.Builder{}
 
@@ -171,7 +202,7 @@ func replaceCodeBlocks(in string) []byte {
 		i += len(block)
 	}
 	buf.WriteString(prev.String())
-	return buf.Bytes()
+	return buf.String()
 }
 
 func prepend(suffix *strings.Builder, current string) {

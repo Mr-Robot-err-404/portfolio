@@ -39,7 +39,7 @@ That's my great impossible achievement: I made the computer remember something.
 
 ## A thousand puzzles
 
-In [*Order of the Sinking Star*](https://www.orderofthesinkingstar.com/), you learn rules by trying things. If undo feels unreliable, you stop trying things. It doesn't matter how clever the next room is.
+In [Order of the Sinking Star](https://www.orderofthesinkingstar.com/), you learn rules by trying things. If undo feels unreliable, you stop trying things. It doesn't matter how clever the next room is.
 
 I want you thinking about the block. The software has one job here, and it's to let you think about the block.
 
