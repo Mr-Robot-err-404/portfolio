@@ -22,6 +22,17 @@ const (
 	Hat        rune = '^'
 )
 
+func debugBlock(block int) {
+	switch block {
+	case NoBlock:
+		fmt.Println("BLOCK :: NONE")
+	case ParagraphBlock:
+		fmt.Println("BLOCK :: PARAGRAPH")
+	case CodeBlock:
+		fmt.Println("BLOCK :: CODE")
+	}
+}
+
 func markdownToHTML(body string, article Article) []byte {
 	body, footer := parseFooter(body)
 
@@ -48,6 +59,7 @@ func markdownToHTML(body string, article Article) []byte {
 
 	for line := range strings.SplitSeq(body, "\n") {
 		line = strings.TrimSpace(line)
+
 		if len(line) == 0 {
 			switch block {
 			case ParagraphBlock:
@@ -60,26 +72,7 @@ func markdownToHTML(body string, article Article) []byte {
 		}
 		switch block {
 		case ParagraphBlock:
-			fmt.Println("paragraph block ::", line)
-
-			idx := strings.Index(line, "[^")
-			if idx == -1 {
-				buf.WriteString(line)
-				continue
-			}
-			buf.WriteString(line[:idx])
-
-			n, end := parseNote(line[idx:])
-			note, ok := footer[n]
-			if !ok {
-				fmt.Println("note wasn't found", n)
-				buf.WriteString(line[end:])
-				continue
-			}
-			fmt.Println("note found", note)
-			fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
-			fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
-			buf.WriteString(line[end+1:])
+			paragraph(&buf, line, footer)
 			continue
 
 		case CodeBlock:
@@ -110,11 +103,32 @@ func markdownToHTML(body string, article Article) []byte {
 		default:
 			block = ParagraphBlock
 			buf.WriteString("<p>")
-			writeLine(&buf, line)
+			paragraph(&buf, line, footer)
 		}
 	}
 	buf.Write(readContent("template/close_article.html"))
 	return buf.Bytes()
+}
+
+func paragraph(buf *bytes.Buffer, line string, footer map[uint16]string) {
+	idx := strings.Index(line, "[^")
+	if idx == -1 {
+		buf.WriteString(line)
+		return
+	}
+	buf.WriteString(line[:idx])
+	rest := line[idx:]
+	n, end := parseNote(rest)
+
+	note, ok := footer[n]
+	if !ok {
+		fmt.Println("note wasn't found", n)
+		buf.WriteString(line[end:])
+		return
+	}
+	fmt.Fprintf(buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
+	fmt.Fprintf(buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
+	buf.WriteString(rest[end+1:])
 }
 
 func parseFooter(body string) (string, map[uint16]string) {
@@ -134,14 +148,13 @@ func parseFooter(body string) (string, map[uint16]string) {
 		suffix.WriteRune('\n')
 
 		n, idx := parseNote(line)
-		fmt.Println(n, strings.TrimSpace(line[idx+1:]))
-		footer[n] = strings.TrimSpace(line[idx+1:])
+		footer[n] = strings.TrimSpace(line[idx+2:])
 	}
 	return strings.TrimSuffix(body, suffix.String()), footer
 }
 
 func parseNote(in string) (uint16, int) {
-	if len(in) < 5 || in[1] != byte(Hat) || !strings.ContainsRune(in, ']') || !strings.ContainsRune(in, ':') {
+	if len(in) < 4 || in[1] != byte(Hat) || !strings.ContainsRune(in, ']') {
 		panic("invalid appendix entry")
 	}
 	idx := strings.IndexRune(in, ']')
