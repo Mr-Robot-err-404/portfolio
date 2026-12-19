@@ -22,17 +22,6 @@ const (
 	Hat        rune = '^'
 )
 
-func debugBlock(block int) {
-	switch block {
-	case NoBlock:
-		fmt.Println("BLOCK :: NONE")
-	case ParagraphBlock:
-		fmt.Println("BLOCK :: PARAGRAPH")
-	case CodeBlock:
-		fmt.Println("BLOCK :: CODE")
-	}
-}
-
 func markdownToHTML(body string, article Article) []byte {
 	body, footer := parseFooter(body)
 
@@ -55,6 +44,7 @@ func markdownToHTML(body string, article Article) []byte {
 	writeLine(&buf, fmt.Sprintf(`<p class="standfirst">%s</p>`, html.EscapeString(article.subtitle)))
 	writeLine(&buf, "</div>")
 
+	code := bytes.Buffer{}
 	block := NoBlock
 
 	for line := range strings.SplitSeq(body, "\n") {
@@ -76,6 +66,7 @@ func markdownToHTML(body string, article Article) []byte {
 			continue
 
 		case CodeBlock:
+			code.WriteString(line)
 			continue
 		}
 		switch rune(line[0]) {
@@ -97,6 +88,7 @@ func markdownToHTML(body string, article Article) []byte {
 		case Backtick:
 			if block == CodeBlock {
 				block = NoBlock
+				// TODO: highlight code block
 				continue
 			}
 			block = CodeBlock
