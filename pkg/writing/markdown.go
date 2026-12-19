@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"fmt"
 	"html"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -17,9 +19,12 @@ const (
 	HashTag    rune = '#'
 	Backtick   rune = '`'
 	RightArrow rune = '>'
+	Hat        rune = '^'
 )
 
 func markdownToHTML(body string, article Article) []byte {
+	body, footer := parseFooter(body)
+
 	var buf bytes.Buffer
 	buf.Grow(len(body) * 2)
 
@@ -55,8 +60,28 @@ func markdownToHTML(body string, article Article) []byte {
 		}
 		switch block {
 		case ParagraphBlock:
-			buf.WriteString(line)
+			fmt.Println("paragraph block ::", line)
+
+			idx := strings.Index(line, "[^")
+			if idx == -1 {
+				buf.WriteString(line)
+				continue
+			}
+			buf.WriteString(line[:idx])
+
+			n, end := parseNote(line[idx:])
+			note, ok := footer[n]
+			if !ok {
+				fmt.Println("note wasn't found", n)
+				buf.WriteString(line[end:])
+				continue
+			}
+			fmt.Println("note found", note)
+			fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
+			fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
+			buf.WriteString(line[end+1:])
 			continue
+
 		case CodeBlock:
 			continue
 		}
@@ -90,4 +115,40 @@ func markdownToHTML(body string, article Article) []byte {
 	}
 	buf.Write(readContent("template/close_article.html"))
 	return buf.Bytes()
+}
+
+func parseFooter(body string) (string, map[uint16]string) {
+	footer := make(map[uint16]string)
+	suffix := strings.Builder{}
+	split := strings.Split(body, "\n")
+
+	for _, curr := range slices.Backward(split) {
+		line := strings.TrimSpace(curr)
+		if len(line) == 0 {
+			continue
+		}
+		if line[0] != '[' {
+			break
+		}
+		suffix.WriteString(curr)
+		suffix.WriteRune('\n')
+
+		n, idx := parseNote(line)
+		fmt.Println(n, strings.TrimSpace(line[idx+1:]))
+		footer[n] = strings.TrimSpace(line[idx+1:])
+	}
+	return strings.TrimSuffix(body, suffix.String()), footer
+}
+
+func parseNote(in string) (uint16, int) {
+	if len(in) < 5 || in[1] != byte(Hat) || !strings.ContainsRune(in, ']') || !strings.ContainsRune(in, ':') {
+		panic("invalid appendix entry")
+	}
+	idx := strings.IndexRune(in, ']')
+	n, err := strconv.ParseUint(in[2:idx], 10, 32)
+
+	if err != nil {
+		panic(err)
+	}
+	return uint16(n), idx
 }
