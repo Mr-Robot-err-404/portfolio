@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Mr-Robot-err-404/portfolio/pkg/ascii"
+	"github.com/Mr-Robot-err-404/portfolio/ascii"
 )
 
 func stitch(firstPath, secondPath, outputPath string, gap int) {

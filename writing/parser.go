@@ -7,8 +7,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-
-	"github.com/Mr-Robot-err-404/portfolio/content"
 )
 
 type Article struct {
@@ -19,7 +17,7 @@ type Article struct {
 }
 
 func ParseArticles() ([]Article, map[string][]byte) {
-	entries, err := content.FS.ReadDir("writing")
+	entries, err := FS.ReadDir("posts")
 	if err != nil {
 		panic(err)
 	}
@@ -35,7 +33,7 @@ func ParseArticles() ([]Article, map[string][]byte) {
 		if len(name) == 0 {
 			continue
 		}
-		data, err := content.FS.ReadFile(fmt.Sprintf("writing/%s", entry.Name()))
+		data, err := FS.ReadFile(fmt.Sprintf("posts/%s", entry.Name()))
 
 		if err != nil {
 			panic(err)
@@ -85,9 +83,9 @@ func ParseArticles() ([]Article, map[string][]byte) {
 func ArticleList(articles []Article) []byte {
 	var buf bytes.Buffer
 
-	buf.Write(readContent("template/start.html"))
-	buf.Write(readContent("template/header.html"))
-	buf.Write(readContent("template/list_header.html"))
+	buf.Write(readContent("templates/start.html"))
+	buf.Write(readContent("templates/header.html"))
+	buf.Write(readContent("templates/list_header.html"))
 
 	for _, item := range articles {
 		writeListItem(&buf, item)
@@ -119,7 +117,7 @@ func writeClosingTags(buf *bytes.Buffer) {
 }
 
 func readContent(name string) []byte {
-	data, err := content.FS.ReadFile(name)
+	data, err := FS.ReadFile(name)
 	if err != nil {
 		panic(err)
 	}

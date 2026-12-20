@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Mr-Robot-err-404/portfolio/pkg/ascii"
+	"github.com/Mr-Robot-err-404/portfolio/ascii"
 	"github.com/gorilla/websocket"
 )
 

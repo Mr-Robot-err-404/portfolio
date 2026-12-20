@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Mr-Robot-err-404/portfolio/pkg/ascii"
+	"github.com/Mr-Robot-err-404/portfolio/ascii"
 )
 
 var ShellCommands = map[string]struct{}{

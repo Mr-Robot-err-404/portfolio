@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/Mr-Robot-err-404/portfolio/pkg/ascii"
+	"github.com/Mr-Robot-err-404/portfolio/ascii"
 )
 
 func helpMenu() []byte {
@@ -54,7 +54,7 @@ func contactAscii() []byte {
 }
 
 func profileAscii() []byte {
-	b, err := os.ReadFile("static/mr_robot/profile.ascii")
+	b, err := os.ReadFile("web/static/mr_robot/profile.ascii")
 	if err != nil {
 		panic(fmt.Sprintf("failed to load ascii file: %s", err.Error()))
 	}
@@ -65,20 +65,20 @@ func profileAscii() []byte {
 func projectsAscii() (string, error) {
 	str := strings.Builder{}
 
-	b, err := os.ReadFile("static/banners/perkins.ascii")
+	b, err := os.ReadFile("web/static/banners/perkins.ascii")
 	if err != nil {
 		return "", err
 	}
 	str.WriteString(string(b))
 
-	b, err = os.ReadFile("static/banners/tinyrenderer.ascii")
+	b, err = os.ReadFile("web/static/banners/tinyrenderer.ascii")
 	if err != nil {
 		return "", err
 	}
 	str.WriteString("\n")
 	str.WriteString(string(b))
 
-	b, err = os.ReadFile("static/banners/wireframe.ascii")
+	b, err = os.ReadFile("web/static/banners/wireframe.ascii")
 	if err != nil {
 		return "", err
 	}

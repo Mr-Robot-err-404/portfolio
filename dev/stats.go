@@ -4,7 +4,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/Mr-Robot-err-404/portfolio/pkg/ascii"
+	"github.com/Mr-Robot-err-404/portfolio/ascii"
 )
 
 func stats() {

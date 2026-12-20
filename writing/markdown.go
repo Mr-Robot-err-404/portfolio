@@ -34,11 +34,11 @@ func markdownToHTML(body string, article Article) []byte {
 	var buf bytes.Buffer
 	buf.Grow(len(body) * 2)
 
-	buf.Write(readContent("template/article_start.html"))
+	buf.Write(readContent("templates/article_start.html"))
 	writeLine(&buf, fmt.Sprintf(`<title>%s :: Doctor_Schultz</title>`, html.EscapeString(article.title)))
 	writeLine(&buf, "</head>")
 	writeLine(&buf, "<body>")
-	buf.Write(readContent("template/header.html"))
+	buf.Write(readContent("templates/header.html"))
 
 	writeLine(&buf, `<main class="layout">`)
 	writeLine(&buf, `<article>`)
@@ -120,7 +120,7 @@ func markdownToHTML(body string, article Article) []byte {
 			buf.Write(paragraph(line, footer))
 		}
 	}
-	buf.Write(readContent("template/close_article.html"))
+	buf.Write(readContent("templates/close_article.html"))
 	return buf.Bytes()
 }
 
