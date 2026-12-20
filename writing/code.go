@@ -16,9 +16,10 @@ const (
 	Type
 	Number
 	Comment
+	Constant
 )
 
-var Keywords = []string{"return", "if", "do", "struct"}
+var Keywords = []string{"return", "if", "do", "struct", "for", "range", "switch", "enum"}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
@@ -36,6 +37,9 @@ func highlightOdin(block string) []byte {
 			if category == None {
 				flush(&buf, &chunk, &category, Number)
 			}
+
+		case r == 'u' && unicode.IsNumber(peak(block, i)) || r == 'i' && unicode.IsNumber(peak(block, i)):
+			flush(&buf, &chunk, &category, Type)
 
 		case unicode.IsLetter(r):
 			if category != None {
@@ -59,7 +63,7 @@ func highlightOdin(block string) []byte {
 				str := word(block[i:], '(')
 				switch {
 				case len(str) == 0 || strings.Contains(str, "\n"):
-				case !strings.Contains(str, " ") || strings.HasSuffix(str, " :: proc"):
+				case !strings.Contains(str, " ") || strings.Contains(str, " :: "):
 					flush(&buf, &chunk, &category, Function)
 				}
 			}
@@ -111,6 +115,14 @@ func appendCode(buf *bytes.Buffer, in string, category int) {
 
 func writeSpan(buf *bytes.Buffer, class string, value string) {
 	fmt.Fprintf(buf, `<span class="%s">%s</span>`, class, html.EscapeString(value))
+}
+
+func peak(block string, i int) rune {
+	next := i + 1
+	if next >= len(block) {
+		return ' '
+	}
+	return rune(block[next])
 }
 
 func isPrevious(block string, i int, target byte) bool {

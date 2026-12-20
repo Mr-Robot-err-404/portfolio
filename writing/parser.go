@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -14,6 +15,8 @@ type Article struct {
 	date     time.Time
 	title    string
 	subtitle string
+	series   string
+	episode  int
 }
 
 func ParseArticles() ([]Article, map[string][]byte) {
@@ -67,6 +70,18 @@ func ParseArticles() ([]Article, map[string][]byte) {
 					panic(err)
 				}
 				article.date = date
+				continue
+			}
+			if series, ok := strings.CutPrefix(trim, "series:"); ok {
+				article.series = strings.TrimSpace(series)
+				continue
+			}
+			if episode, ok := strings.CutPrefix(trim, "episode:"); ok {
+				n, err := strconv.ParseInt(strings.TrimSpace(episode), 10, 32)
+				if err != nil {
+					panic(err)
+				}
+				article.episode = int(n)
 				continue
 			}
 		}
