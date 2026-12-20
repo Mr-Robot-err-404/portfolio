@@ -72,9 +72,14 @@ func markdownToHTML(body string, article Article) []byte {
 			if block == CodeBlock {
 				block = NoBlock
 
-				if language == Odin {
+				switch language {
+				case Odin:
 					buf.WriteString("<pre><code>")
 					buf.Write(highlightOdin(code.String()))
+					buf.WriteString("</code></pre>")
+				default:
+					buf.WriteString("<pre><code>")
+					buf.Write(code.Bytes())
 					buf.WriteString("</code></pre>")
 				}
 				code.Reset()
