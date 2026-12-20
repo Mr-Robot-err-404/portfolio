@@ -49,6 +49,14 @@ func highlightOdin(block string) []byte {
 
 			case word(block[i:], ']') == "dynamic" && isPrevious(block, i, '['):
 				flush(&buf, &chunk, &category, Keyword)
+
+			default:
+				str := word(block[i:], '(')
+				switch {
+				case strings.Contains(str, "\n"):
+				case !strings.Contains(str, " "), strings.Contains(str, " :: "):
+					flush(&buf, &chunk, &category, Function)
+				}
 			}
 
 		case r == ' ' || r == ',' || r == '(' || r == ')':
