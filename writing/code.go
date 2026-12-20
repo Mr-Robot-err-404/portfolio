@@ -17,9 +17,12 @@ const (
 	Number
 	Comment
 	Constant
+	String
+	Operator
 )
 
 var Keywords = []string{"return", "if", "do", "struct", "for", "range", "switch", "enum"}
+var Operators = []rune{'(', ')', '+', ':', ';', '{', '}', '[', ']', '|', '&', '=', '-', '/', '*'}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
@@ -47,10 +50,10 @@ func highlightOdin(block string) []byte {
 				continue
 			}
 			switch {
-			case slices.Contains(Keywords, word(block[i:], ' ')) && (isPrevious(block, i, ' ') || isPrevious(block, i, '\n')):
+			case slices.Contains(Keywords, word(block[i:], ' ')):
 				flush(&buf, &chunk, &category, Keyword)
 
-			case slices.Contains(Keywords, word(block[i:], '\n')) && (isPrevious(block, i, ' ') || isPrevious(block, i, '\n')):
+			case slices.Contains(Keywords, word(block[i:], '\n')):
 				flush(&buf, &chunk, &category, Keyword)
 
 			case word(block[i:], '(') == "proc" && isPrevious(block, i, ' '):
@@ -99,17 +102,18 @@ func appendCode(buf *bytes.Buffer, in string, category int) {
 
 	case Function:
 		writeSpan(buf, "fn", in)
-
 	case Keyword:
 		writeSpan(buf, "kw", in)
-
 	case Type:
 		writeSpan(buf, "ty", in)
 	case Number:
 		writeSpan(buf, "num", in)
-
 	case Comment:
 		writeSpan(buf, "com", in)
+	case String:
+		writeSpan(buf, "str", in)
+	case Operator:
+		writeSpan(buf, "op", in)
 	}
 }
 

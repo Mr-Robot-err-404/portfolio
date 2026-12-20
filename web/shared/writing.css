@@ -9,6 +9,7 @@
   --code-ty: #7a5b1e;
   --code-str: #4f6b2c;
   --code-num: #8f3f71;
+  --code-op: #bc5215;
 
   --mono: "IBM Plex Mono", monospace;
   --prose: "IBM Plex Sans", system-ui, sans-serif;
@@ -41,6 +42,7 @@
     --code-ty: #d0a215;
     --code-str: #879a39;
     --code-num: #ce5d97;
+    --code-op: #da702c;
   }
 }
 
@@ -56,6 +58,7 @@
     --code-ty: #d0a215;
     --code-str: #879a39;
     --code-num: #ce5d97;
+    --code-op: #da702c;
   }
 }
 
@@ -113,6 +116,7 @@ pre {
 .fn { color: var(--code-fn); }
 .ty { color: var(--code-ty); }
 .num { color: var(--code-num); }
+.op { color: var(--code-op); }
 .str { color: var(--code-str); }
 .com { color: var(--faded); font-style: italic; }
 .prompt { color: var(--faded); user-select: none; -webkit-user-select: none; }
