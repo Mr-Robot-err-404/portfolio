@@ -35,7 +35,7 @@ func markdownToHTML(body string, article Article) []byte {
 	buf.Grow(len(body) * 2)
 
 	buf.Write(readContent("templates/article_start.html"))
-	writeLine(&buf, fmt.Sprintf(`<title>%s :: Doctor_Schultz</title>`, html.EscapeString(article.title)))
+	writeLine(&buf, fmt.Sprintf(`<title>%s | Doctor_Schultz</title>`, html.EscapeString(article.title)))
 	writeLine(&buf, "</head>")
 	writeLine(&buf, "<body>")
 	buf.Write(readContent("templates/header.html"))
