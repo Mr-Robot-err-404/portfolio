@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"fmt"
 	"html"
+	"slices"
 	"strings"
+	"unicode"
 )
 
 const (
@@ -16,14 +18,21 @@ const (
 	Comment
 )
 
+var Keywords = []string{"return", "if", "do", "struct"}
+
 func appendCode(buf *bytes.Buffer, in string, category int) {
 	switch category {
 	case None:
 		buf.WriteString(html.EscapeString(in))
 
 	case Function:
+		fmt.Fprintf(buf, `<span class="fn">%s</span>`, html.EscapeString(in))
+
 	case Keyword:
+		fmt.Fprintf(buf, `<span class="kw">%s</span>`, html.EscapeString(in))
+
 	case Type:
+		fmt.Fprintf(buf, `<span class="ty">%s</span>`, html.EscapeString(in))
 	case Number:
 	case Comment:
 		fmt.Fprintf(buf, `<span class="com">%s</span>`, html.EscapeString(in))
@@ -36,16 +45,67 @@ func highlightOdin(block string) []byte {
 	category := None
 
 	for i, r := range block {
-		switch r {
-		case '/':
-			if strings.HasPrefix(block[i:], "//") {
-				appendCode(&buf, chunk.String(), category)
-				chunk.Reset()
-				category = Comment
+		switch {
+		case unicode.IsUpper(r):
+			if category == None {
+				category = Type
+			}
+
+		case unicode.IsLetter(r):
+			if category != None {
+				chunk.WriteRune(r)
+				continue
+			}
+			switch {
+			case slices.Contains(Keywords, word(block[i:], ' ')):
+				category = Keyword
+
+			case word(block[i:], '(') == "proc" && isPrevious(block, i, ' '):
+				category = Keyword
+
+			case word(block[i:], ']') == "dynamic" && isPrevious(block, i, '['):
+				category = Keyword
+			}
+
+		case r == ' ':
+			if category != Comment {
+				flush(&buf, &chunk, &category, None)
+			}
+
+		case r == '\n':
+			flush(&buf, &chunk, &category, None)
+
+		case r == '(':
+			flush(&buf, &chunk, &category, None)
+
+		case r == '/':
+			if block[i:i+2] == "//" {
+				flush(&buf, &chunk, &category, Comment)
 			}
 		}
 		chunk.WriteRune(r)
 	}
 	appendCode(&buf, chunk.String(), category)
 	return buf.Bytes()
+}
+
+func isPrevious(block string, i int, target byte) bool {
+	if i-1 < 0 {
+		return false
+	}
+	return block[i-1] == target
+}
+
+func flush(buf *bytes.Buffer, chunk *strings.Builder, category *int, next int) {
+	appendCode(buf, chunk.String(), *category)
+	chunk.Reset()
+	*category = next
+}
+
+func word(in string, sep rune) string {
+	end := strings.Index(in, string(sep))
+	if end == -1 {
+		return ""
+	}
+	return in[:end]
 }
