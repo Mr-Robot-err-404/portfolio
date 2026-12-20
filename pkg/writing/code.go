@@ -32,6 +32,11 @@ func highlightOdin(block string) []byte {
 				flush(&buf, &chunk, &category, Type)
 			}
 
+		case unicode.IsNumber(r):
+			if category == None {
+				flush(&buf, &chunk, &category, Number)
+			}
+
 		case unicode.IsLetter(r):
 			if category != None {
 				chunk.WriteRune(r)
@@ -53,8 +58,8 @@ func highlightOdin(block string) []byte {
 			default:
 				str := word(block[i:], '(')
 				switch {
-				case strings.Contains(str, "\n"):
-				case !strings.Contains(str, " "), strings.Contains(str, " :: "):
+				case len(str) == 0 || strings.Contains(str, "\n"):
+				case !strings.Contains(str, " ") || strings.HasSuffix(str, " :: proc"):
 					flush(&buf, &chunk, &category, Function)
 				}
 			}
@@ -97,6 +102,8 @@ func appendCode(buf *bytes.Buffer, in string, category int) {
 	case Type:
 		writeSpan(buf, "ty", in)
 	case Number:
+		writeSpan(buf, "num", in)
+
 	case Comment:
 		writeSpan(buf, "com", in)
 	}
