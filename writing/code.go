@@ -18,11 +18,11 @@ const (
 	Comment
 	Constant
 	String
-	Operator
+	Miscellaneous
 )
 
-var Keywords = []string{"return", "if", "do", "struct", "for", "range", "switch", "enum"}
-var Operators = []rune{'(', ')', '+', ':', ';', '{', '}', '[', ']', '|', '&', '=', '-', '/', '*'}
+var Keywords = []string{"return", "if", "do", "struct", "for", "range", "switch", "enum", "case"}
+var Misc = []rune{'+', ':', ';', '{', '}', '[', ']', '|', '&', '=', '-', '/', '*', '>', '<', ',', '.', '^'}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
@@ -30,6 +30,25 @@ func highlightOdin(block string) []byte {
 	category := None
 
 	for i, r := range block {
+		// NOTE: comment, misc pass
+		switch {
+		case r == '/':
+			if block[i:i+2] == "//" {
+				flush(&buf, &chunk, &category, Comment)
+			}
+
+		case slices.Contains(Misc, r):
+			if category == None || category == Number {
+				flush(&buf, &chunk, &category, Miscellaneous)
+			}
+			chunk.WriteRune(r)
+			continue
+
+		case category == Miscellaneous:
+			flush(&buf, &chunk, &category, None)
+		}
+
+		// NOTE: main pass
 		switch {
 		case unicode.IsUpper(r):
 			if category == None {
@@ -83,11 +102,6 @@ func highlightOdin(block string) []byte {
 			if category == Keyword {
 				flush(&buf, &chunk, &category, None)
 			}
-
-		case r == '/':
-			if block[i:i+2] == "//" {
-				flush(&buf, &chunk, &category, Comment)
-			}
 		}
 		chunk.WriteRune(r)
 	}
@@ -112,7 +126,7 @@ func appendCode(buf *bytes.Buffer, in string, category int) {
 		writeSpan(buf, "com", in)
 	case String:
 		writeSpan(buf, "str", in)
-	case Operator:
+	case Miscellaneous:
 		writeSpan(buf, "op", in)
 	}
 }
