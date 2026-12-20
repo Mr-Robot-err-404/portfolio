@@ -20,25 +20,6 @@ const (
 
 var Keywords = []string{"return", "if", "do", "struct"}
 
-func appendCode(buf *bytes.Buffer, in string, category int) {
-	switch category {
-	case None:
-		buf.WriteString(html.EscapeString(in))
-
-	case Function:
-		fmt.Fprintf(buf, `<span class="fn">%s</span>`, html.EscapeString(in))
-
-	case Keyword:
-		fmt.Fprintf(buf, `<span class="kw">%s</span>`, html.EscapeString(in))
-
-	case Type:
-		fmt.Fprintf(buf, `<span class="ty">%s</span>`, html.EscapeString(in))
-	case Number:
-	case Comment:
-		fmt.Fprintf(buf, `<span class="com">%s</span>`, html.EscapeString(in))
-	}
-}
-
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
 	chunk := strings.Builder{}
@@ -48,7 +29,7 @@ func highlightOdin(block string) []byte {
 		switch {
 		case unicode.IsUpper(r):
 			if category == None {
-				category = Type
+				flush(&buf, &chunk, &category, Type)
 			}
 
 		case unicode.IsLetter(r):
@@ -57,17 +38,20 @@ func highlightOdin(block string) []byte {
 				continue
 			}
 			switch {
-			case slices.Contains(Keywords, word(block[i:], ' ')):
-				category = Keyword
+			case slices.Contains(Keywords, word(block[i:], ' ')) && (isPrevious(block, i, ' ') || isPrevious(block, i, '\n')):
+				flush(&buf, &chunk, &category, Keyword)
+
+			case slices.Contains(Keywords, word(block[i:], '\n')) && (isPrevious(block, i, ' ') || isPrevious(block, i, '\n')):
+				flush(&buf, &chunk, &category, Keyword)
 
 			case word(block[i:], '(') == "proc" && isPrevious(block, i, ' '):
-				category = Keyword
+				flush(&buf, &chunk, &category, Keyword)
 
 			case word(block[i:], ']') == "dynamic" && isPrevious(block, i, '['):
-				category = Keyword
+				flush(&buf, &chunk, &category, Keyword)
 			}
 
-		case r == ' ':
+		case r == ' ' || r == ',' || r == '(' || r == ')':
 			if category != Comment {
 				flush(&buf, &chunk, &category, None)
 			}
@@ -75,8 +59,10 @@ func highlightOdin(block string) []byte {
 		case r == '\n':
 			flush(&buf, &chunk, &category, None)
 
-		case r == '(':
-			flush(&buf, &chunk, &category, None)
+		case r == ']':
+			if category == Keyword {
+				flush(&buf, &chunk, &category, None)
+			}
 
 		case r == '/':
 			if block[i:i+2] == "//" {
@@ -87,6 +73,29 @@ func highlightOdin(block string) []byte {
 	}
 	appendCode(&buf, chunk.String(), category)
 	return buf.Bytes()
+}
+
+func appendCode(buf *bytes.Buffer, in string, category int) {
+	switch category {
+	case None:
+		buf.WriteString(html.EscapeString(in))
+
+	case Function:
+		writeSpan(buf, "fn", in)
+
+	case Keyword:
+		writeSpan(buf, "kw", in)
+
+	case Type:
+		writeSpan(buf, "ty", in)
+	case Number:
+	case Comment:
+		writeSpan(buf, "com", in)
+	}
+}
+
+func writeSpan(buf *bytes.Buffer, class string, value string) {
+	fmt.Fprintf(buf, `<span class="%s">%s</span>`, class, html.EscapeString(value))
 }
 
 func isPrevious(block string, i int, target byte) bool {
