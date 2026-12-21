@@ -5,10 +5,12 @@
   --ink: #26241f;
   --faded: #6f695d;
   --schultz: #9e2b25;
-  --code-fn: #2f5d62;
+  --code-fn: #79740e;
+  --code-field: #2f5d62;
+  --code-module: #3b616b;
   --code-ty: #7a5b1e;
   --code-str: #4f6b2c;
-  --code-num: #8f3f71;
+  --code-num: #62428a;
   --code-op: #bc5215;
 
   --mono: "IBM Plex Mono", monospace;
@@ -38,10 +40,12 @@
     --ink: #cecdc3;
     --faded: #878580;
     --schultz: #d14d41;
-    --code-fn: #3aa99f;
+    --code-fn: #b8bb26;
+    --code-field: #3aa99f;
+    --code-module: #83a598;
     --code-ty: #d0a215;
     --code-str: #879a39;
-    --code-num: #ce5d97;
+    --code-num: #9578b5;
     --code-op: #da702c;
   }
 }
@@ -54,10 +58,12 @@
     --ink: #cecdc3;
     --faded: #878580;
     --schultz: #d14d41;
-    --code-fn: #3aa99f;
+    --code-fn: #b8bb26;
+    --code-field: #3aa99f;
+    --code-module: #83a598;
     --code-ty: #d0a215;
     --code-str: #879a39;
-    --code-num: #ce5d97;
+    --code-num: #9578b5;
     --code-op: #da702c;
   }
 }
@@ -113,7 +119,9 @@ pre {
   tab-size: 4;
 }
 .kw { color: var(--schultz); }
-.fn { color: var(--code-fn); }
+.fn { color: var(--code-fn); weight: 600; }
+.field { color: var(--code-field); }
+.module { color: var(--code-module); }
 .ty { color: var(--code-ty); }
 .num { color: var(--code-num); }
 .op { color: var(--code-op); }
