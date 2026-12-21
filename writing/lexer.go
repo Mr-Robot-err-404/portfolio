@@ -2,6 +2,8 @@ package writing
 
 import (
 	"bytes"
+	"fmt"
+	"html"
 	"slices"
 	"strings"
 	"unicode"
@@ -37,9 +39,80 @@ var MultiOps = []string{
 	"::", ":=", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
 	"+=", "-=", "*=", "/=", "%=", "&=", "|=", "~=", "%%", "&~", "->",
 }
+var GeneralKeywords = []string{"return", "if", "do", "for", "range", "switch", "case", "proc", "dynamic"}
+var DataKeywords = []string{"struct", "enum", "union"}
+var Keywords = append(GeneralKeywords, DataKeywords...)
 
-func HighlightOdin(block string) []byte {
+var IntegerTypes = []string{"u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128", "int", "uint"}
+var Types = []string{"byte", "string"}
+
+// "fn"
+// "kw"
+// "ty"
+// "num"
+// "com"
+// "str"
+// "op"
+
+func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
+	tokens := parseTokens(block)
+
+	for i := 0; i < len(tokens); i++ {
+		for j := i; j < len(tokens); j++ {
+			if tokens[j].enum == Space || tokens[j].enum == Newline {
+				buf.WriteString(tokens[j].chunk)
+				continue
+			}
+			i = j
+			break
+		}
+		current := tokens[i]
+
+		switch current.enum {
+		case Identifier:
+			switch {
+
+			case isAllCaps(current.chunk):
+				writeSpan(&buf, "num", current.chunk)
+
+			case slices.Contains(Keywords, current.chunk):
+				writeSpan(&buf, "kw", current.chunk)
+
+			case isFunction(tokens, i):
+				writeSpan(&buf, "fn", current.chunk)
+
+			case isType(tokens, i):
+				writeSpan(&buf, "ty", current.chunk)
+
+			default:
+				// fmt.Println(current.chunk)
+				buf.WriteString(current.chunk)
+			}
+
+		case Number:
+			writeSpan(&buf, "num", current.chunk)
+
+		case Operator:
+			writeSpan(&buf, "op", current.chunk)
+			continue
+
+		case Comment:
+			writeSpan(&buf, "com", current.chunk)
+			continue
+
+		case String:
+			writeSpan(&buf, "str", current.chunk)
+			continue
+
+		default:
+			buf.WriteString(current.chunk)
+		}
+	}
+	return buf.Bytes()
+}
+
+func parseTokens(block string) []Token {
 	tokens := []Token{}
 	chunk := strings.Builder{}
 
@@ -106,7 +179,7 @@ func HighlightOdin(block string) []byte {
 		tokens = append(tokens, token)
 		i += (token.end - token.start)
 	}
-	return buf.Bytes()
+	return tokens
 }
 
 type Compare func(current rune) bool
@@ -121,4 +194,79 @@ func scan(chunk *strings.Builder, block string, start int, compare Compare) int 
 		chunk.WriteByte(block[i])
 	}
 	return len(block)
+}
+
+func isFunction(tokens []Token, i int) bool {
+	symbol := Symbol{idx: i}
+	symbol.next(tokens)
+
+	if symbol.enum != Operator {
+		return false
+	}
+	if symbol.chunk == "(" {
+		return true
+	}
+	if symbol.chunk == "::" {
+		symbol.next(tokens)
+		return symbol.chunk == "proc"
+	}
+	return false
+}
+
+func isType(tokens []Token, i int) bool {
+	symbol := Symbol{idx: i}
+	symbol.next(tokens)
+
+	if symbol.chunk == "::" {
+		symbol.next(tokens)
+
+		if symbol.enum != Identifier {
+			return false
+		}
+		return slices.Contains(DataKeywords, symbol.chunk)
+	}
+	return false
+}
+
+type Symbol struct {
+	Token
+	idx int
+}
+
+func (symbol *Symbol) previous(tokens []Token) {
+	for i := symbol.idx - 1; i >= 0; i-- {
+		token := tokens[i]
+		if token.enum == Space || token.enum == Newline {
+			continue
+		}
+		symbol.idx = i
+		symbol.Token = token
+		return
+	}
+}
+
+func (symbol *Symbol) next(tokens []Token) {
+	for i := symbol.idx + 1; i < len(tokens); i++ {
+		token := tokens[i]
+		if token.enum == Space || token.enum == Newline {
+			continue
+		}
+		symbol.idx = i
+		symbol.Token = token
+		return
+
+	}
+}
+
+func writeSpan(buf *bytes.Buffer, class string, value string) {
+	fmt.Fprintf(buf, `<span class="%s">%s</span>`, class, html.EscapeString(value))
+}
+
+func isAllCaps(identifier string) bool {
+	for _, r := range identifier {
+		if !unicode.IsUpper(r) {
+			return false
+		}
+	}
+	return true
 }
