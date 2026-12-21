@@ -43,13 +43,15 @@ func HighlightOdin(block string) []byte {
 	tokens := []Token{}
 	chunk := strings.Builder{}
 
-	for i, r := range block {
+	for i := 0; i < len(block); {
+		r := rune(block[i])
+		token := Token{start: i, end: i + 1}
 		switch {
 		case r == '/' && block[i+1] == '/':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current == '\n'
 			})
-			tokens = append(tokens, Token{enum: Comment, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
 
 		case r == '/' && block[i+1] == '*':
 			chunk.WriteByte(block[i])
@@ -62,45 +64,47 @@ func HighlightOdin(block string) []byte {
 				}
 				chunk.WriteByte(block[j])
 			}
-			tokens = append(tokens, Token{enum: Comment, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
 
 		case slices.Contains(AllOperators, r):
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return !slices.Contains(AllOperators, current)
 			})
-			tokens = append(tokens, Token{enum: Operator, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: Operator, chunk: chunk.String(), start: i, end: end}
 
 		case unicode.IsLetter(r):
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return !unicode.IsLetter(current) && !unicode.IsNumber(current) && current != '_'
 			})
-			tokens = append(tokens, Token{enum: Identifier, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
 
 		case unicode.IsNumber(r):
 			end := scan(&chunk, block, i, func(current rune) bool {
 				hexLetters := []rune{'a', 'b', 'c', 'd', 'e', 'f', 'x'}
 				return !unicode.IsNumber(current) && !slices.Contains(hexLetters, current) && current != '_' && current != '.'
 			})
-			tokens = append(tokens, Token{enum: Number, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: Number, chunk: chunk.String(), start: i, end: end}
 
 		case r == ' ', r == '\t':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current != ' ' && current != '\t'
 			})
-			tokens = append(tokens, Token{enum: Space, chunk: string(r), start: i, end: end})
+			token = Token{enum: Space, chunk: string(r), start: i, end: end}
 
 		case r == '\n':
-			tokens = append(tokens, Token{enum: Newline, chunk: string(r), start: i, end: i + 1})
+			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
 
 		case r == '"':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '"' })
-			tokens = append(tokens, Token{enum: String, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
 
 		case r == '\'':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
-			tokens = append(tokens, Token{enum: String, chunk: chunk.String(), start: i, end: end})
+			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
 		}
 		chunk.Reset()
+		tokens = append(tokens, token)
+		i += (token.end - token.start)
 	}
 	return buf.Bytes()
 }
