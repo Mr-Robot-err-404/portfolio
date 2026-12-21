@@ -24,7 +24,7 @@ const (
 var Keywords = []string{"return", "if", "do", "struct", "for", "range", "switch", "enum", "case"}
 var Misc = []rune{'+', ':', ';', '{', '}', '[', ']', '|', '&', '=', '-', '/', '*', '>', '<', ',', '.', '^'}
 
-func highlightOdin(block string) []byte {
+func HighlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
 	chunk := strings.Builder{}
 	category := None
