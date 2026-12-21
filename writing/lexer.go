@@ -73,7 +73,7 @@ func highlightOdin(block string) []byte {
 			case slices.Contains(ModuleKeywords, current.chunk):
 				writeSpan(&buf, "module", current.chunk)
 
-			case current.chunk == "context":
+			case slices.Contains(BuiltInKeywords, current.chunk):
 				writeSpan(&buf, "op", current.chunk)
 
 			case isFunction(tokens, i):
@@ -245,7 +245,16 @@ func isType(tokens []Token, i int) bool {
 		if symbol.chunk == "switch" {
 			return false
 		}
-		return true
+		if symbol.enum == Identifier {
+			return true
+		}
+		if symbol.enum == Operator {
+			if symbol.chunk == ":=" {
+				return true
+			}
+			return false
+		}
+		return false
 	}
 	if symbol.chunk == "::" {
 		symbol.next()
@@ -259,9 +268,28 @@ func isType(tokens []Token, i int) bool {
 	symbol.previous()
 
 	if symbol.chunk == "^" {
-		symbol.previous()
+		return true
 	}
-	if symbol.chunk == ":" || symbol.chunk == "]" {
+	if symbol.chunk == ":" {
+		for {
+			symbol.previous()
+			if symbol.chunk == "" {
+				return false
+			}
+			if symbol.chunk == "[" {
+				return false
+			}
+			if symbol.chunk == "(" {
+				symbol.previous()
+				return symbol.chunk == "proc" || symbol.chunk == `"c"`
+			}
+			if symbol.chunk == "{" {
+				symbol.previous()
+				return symbol.enum == Identifier
+			}
+		}
+	}
+	if symbol.chunk == "]" && !occursBetween(tokens, symbol.idx, i+1, "\n") {
 		return true
 	}
 	return false
@@ -295,6 +323,15 @@ func (symbol *Symbol) next() {
 		symbol.Token = token
 		return
 	}
+}
+
+func occursBetween(tokens []Token, start int, end int, target string) bool {
+	for i := start; i < end; i++ {
+		if tokens[i].chunk == target {
+			return true
+		}
+	}
+	return false
 }
 
 func writeSpan(buf *bytes.Buffer, class string, value string) {
