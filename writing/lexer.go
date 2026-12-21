@@ -72,7 +72,6 @@ func highlightOdin(block string) []byte {
 		switch current.enum {
 		case Identifier:
 			switch {
-
 			case isAllCaps(current.chunk):
 				writeSpan(&buf, "num", current.chunk)
 
@@ -86,7 +85,6 @@ func highlightOdin(block string) []byte {
 				writeSpan(&buf, "ty", current.chunk)
 
 			default:
-				// fmt.Println(current.chunk)
 				buf.WriteString(current.chunk)
 			}
 
@@ -141,7 +139,10 @@ func parseTokens(block string) []Token {
 
 		case slices.Contains(AllOperators, r):
 			end := scan(&chunk, block, i, func(current rune) bool {
-				return !slices.Contains(AllOperators, current)
+				if len(chunk.String()) == 0 {
+					return !slices.Contains(AllOperators, current)
+				}
+				return !slices.Contains(MultiOps, chunk.String()+string(current))
 			})
 			token = Token{enum: Operator, chunk: chunk.String(), start: i, end: end}
 
@@ -197,8 +198,8 @@ func scan(chunk *strings.Builder, block string, start int, compare Compare) int 
 }
 
 func isFunction(tokens []Token, i int) bool {
-	symbol := Symbol{idx: i}
-	symbol.next(tokens)
+	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.next()
 
 	if symbol.enum != Operator {
 		return false
@@ -207,35 +208,45 @@ func isFunction(tokens []Token, i int) bool {
 		return true
 	}
 	if symbol.chunk == "::" {
-		symbol.next(tokens)
+		symbol.next()
 		return symbol.chunk == "proc"
 	}
 	return false
 }
 
 func isType(tokens []Token, i int) bool {
-	symbol := Symbol{idx: i}
-	symbol.next(tokens)
+	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.next()
 
 	if symbol.chunk == "::" {
-		symbol.next(tokens)
+		symbol.next()
 
 		if symbol.enum != Identifier {
 			return false
 		}
 		return slices.Contains(DataKeywords, symbol.chunk)
 	}
+	symbol.idx = i
+	symbol.previous()
+
+	if symbol.chunk == "^" {
+		symbol.previous()
+	}
+	if symbol.chunk == ":" || symbol.chunk == "]" {
+		return true
+	}
 	return false
 }
 
 type Symbol struct {
 	Token
-	idx int
+	idx    int
+	tokens []Token
 }
 
-func (symbol *Symbol) previous(tokens []Token) {
+func (symbol *Symbol) previous() {
 	for i := symbol.idx - 1; i >= 0; i-- {
-		token := tokens[i]
+		token := symbol.tokens[i]
 		if token.enum == Space || token.enum == Newline {
 			continue
 		}
@@ -245,16 +256,15 @@ func (symbol *Symbol) previous(tokens []Token) {
 	}
 }
 
-func (symbol *Symbol) next(tokens []Token) {
-	for i := symbol.idx + 1; i < len(tokens); i++ {
-		token := tokens[i]
+func (symbol *Symbol) next() {
+	for i := symbol.idx + 1; i < len(symbol.tokens); i++ {
+		token := symbol.tokens[i]
 		if token.enum == Space || token.enum == Newline {
 			continue
 		}
 		symbol.idx = i
 		symbol.Token = token
 		return
-
 	}
 }
 
