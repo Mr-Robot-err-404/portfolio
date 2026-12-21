@@ -214,7 +214,13 @@ func isField(tokens []Token, i int) bool {
 		return symbol.enum == Identifier
 	}
 	symbol.idx = i
-	return false
+	symbol.next()
+
+	if symbol.chunk != ":" && symbol.chunk != "=" {
+		return false
+	}
+	symbol.idx = i
+	return nestedInStruct(&symbol)
 }
 
 func isFunction(tokens []Token, i int) bool {
@@ -236,6 +242,18 @@ func isFunction(tokens []Token, i int) bool {
 
 func isType(tokens []Token, i int) bool {
 	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.previous()
+
+	if symbol.chunk == "^" || symbol.chunk == "->" {
+		return true
+	}
+	if symbol.chunk == ":" {
+		return nestedInStruct(&symbol)
+	}
+	if symbol.chunk == "]" && !occursBetween(tokens, symbol.idx, i+1, "\n") {
+		return true
+	}
+	symbol.idx = i
 	symbol.next()
 
 	if symbol.chunk == "{" {
@@ -263,34 +281,6 @@ func isType(tokens []Token, i int) bool {
 			return false
 		}
 		return slices.Contains(DataKeywords, symbol.chunk)
-	}
-	symbol.idx = i
-	symbol.previous()
-
-	if symbol.chunk == "^" {
-		return true
-	}
-	if symbol.chunk == ":" {
-		for {
-			symbol.previous()
-			if symbol.chunk == "" {
-				return false
-			}
-			if symbol.chunk == "[" {
-				return false
-			}
-			if symbol.chunk == "(" {
-				symbol.previous()
-				return symbol.chunk == "proc" || symbol.chunk == `"c"`
-			}
-			if symbol.chunk == "{" {
-				symbol.previous()
-				return symbol.enum == Identifier
-			}
-		}
-	}
-	if symbol.chunk == "]" && !occursBetween(tokens, symbol.idx, i+1, "\n") {
-		return true
 	}
 	return false
 }
@@ -322,6 +312,29 @@ func (symbol *Symbol) next() {
 		symbol.idx = i
 		symbol.Token = token
 		return
+	}
+}
+
+func nestedInStruct(symbol *Symbol) bool {
+	for {
+		symbol.previous()
+		if symbol.chunk == "" {
+			return false
+		}
+		if symbol.chunk == "," {
+			return true
+		}
+		if symbol.chunk == "[" {
+			return false
+		}
+		if symbol.chunk == "(" {
+			symbol.previous()
+			return symbol.chunk == "proc" || symbol.chunk == `"c"`
+		}
+		if symbol.chunk == "{" {
+			symbol.previous()
+			return symbol.enum == Identifier
+		}
 	}
 }
 
