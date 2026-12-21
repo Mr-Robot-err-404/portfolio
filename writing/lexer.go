@@ -39,20 +39,12 @@ var MultiOps = []string{
 	"::", ":=", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
 	"+=", "-=", "*=", "/=", "%=", "&=", "|=", "~=", "%%", "&~", "->",
 }
-var GeneralKeywords = []string{"return", "if", "do", "for", "range", "switch", "case", "proc", "dynamic"}
+var GeneralKeywords = []string{"return", "if", "do", "for", "range", "switch", "case", "proc", "dynamic", "continue", "cast", "in", "var"}
 var DataKeywords = []string{"struct", "enum", "union"}
 var Keywords = append(GeneralKeywords, DataKeywords...)
 
-var IntegerTypes = []string{"u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128", "int", "uint"}
-var Types = []string{"byte", "string"}
-
-// "fn"
-// "kw"
-// "ty"
-// "num"
-// "com"
-// "str"
-// "op"
+var ModuleKeywords = []string{"package", "import", "export"}
+var BuiltInKeywords = []string{"len", "nil", "context"}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
@@ -78,11 +70,20 @@ func highlightOdin(block string) []byte {
 			case slices.Contains(Keywords, current.chunk):
 				writeSpan(&buf, "kw", current.chunk)
 
+			case slices.Contains(ModuleKeywords, current.chunk):
+				writeSpan(&buf, "module", current.chunk)
+
+			case current.chunk == "context":
+				writeSpan(&buf, "op", current.chunk)
+
 			case isFunction(tokens, i):
 				writeSpan(&buf, "fn", current.chunk)
 
 			case isType(tokens, i):
 				writeSpan(&buf, "ty", current.chunk)
+
+			case isField(tokens, i):
+				writeSpan(&buf, "field", current.chunk)
 
 			default:
 				buf.WriteString(current.chunk)
@@ -100,8 +101,14 @@ func highlightOdin(block string) []byte {
 			continue
 
 		case String:
+			symbol := Symbol{tokens: tokens, idx: i}
+			symbol.previous()
+
+			if symbol.chunk == "proc" {
+				writeSpan(&buf, "module", current.chunk)
+				continue
+			}
 			writeSpan(&buf, "str", current.chunk)
-			continue
 
 		default:
 			buf.WriteString(current.chunk)
@@ -163,13 +170,14 @@ func parseTokens(block string) []Token {
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current != ' ' && current != '\t'
 			})
-			token = Token{enum: Space, chunk: string(r), start: i, end: end}
+			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
 
 		case r == '\n':
 			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
 
 		case r == '"':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '"' })
+			chunk.WriteRune('"')
 			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
 
 		case r == '\'':
@@ -197,6 +205,18 @@ func scan(chunk *strings.Builder, block string, start int, compare Compare) int 
 	return len(block)
 }
 
+func isField(tokens []Token, i int) bool {
+	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.previous()
+
+	if symbol.chunk == "." {
+		symbol.previous()
+		return symbol.enum == Identifier
+	}
+	symbol.idx = i
+	return false
+}
+
 func isFunction(tokens []Token, i int) bool {
 	symbol := Symbol{idx: i, tokens: tokens}
 	symbol.next()
@@ -218,6 +238,15 @@ func isType(tokens []Token, i int) bool {
 	symbol := Symbol{idx: i, tokens: tokens}
 	symbol.next()
 
+	if symbol.chunk == "{" {
+		symbol.idx = i
+		symbol.previous()
+
+		if symbol.chunk == "switch" {
+			return false
+		}
+		return true
+	}
 	if symbol.chunk == "::" {
 		symbol.next()
 
@@ -274,7 +303,7 @@ func writeSpan(buf *bytes.Buffer, class string, value string) {
 
 func isAllCaps(identifier string) bool {
 	for _, r := range identifier {
-		if !unicode.IsUpper(r) {
+		if unicode.IsLetter(r) && !unicode.IsUpper(r) {
 			return false
 		}
 	}
