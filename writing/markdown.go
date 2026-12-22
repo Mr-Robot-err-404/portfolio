@@ -150,6 +150,13 @@ func paragraph(line string, footer map[uint16]string) []byte {
 		current := tokens[i]
 
 		switch current.enum {
+		case Operator:
+			switch {
+			case current.chunk == "[" && isLink(tokens, i):
+				display, target, end := parseLink(tokens, i)
+				writeLink(&buf, target, display, "kw")
+				i = end
+			}
 		case EscapeString:
 			writeCode(&buf, "ty", strings.Trim(current.chunk, string(Backtick)))
 
@@ -162,6 +169,57 @@ func paragraph(line string, footer map[uint16]string) []byte {
 		}
 	}
 	return buf.Bytes()
+}
+
+func isLink(tokens []Token, i int) bool {
+	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.next()
+
+	for {
+		if symbol.chunk == "]" {
+			break
+		}
+		if symbol.chunk == "" || symbol.enum != Identifier {
+			return false
+		}
+		symbol.next()
+	}
+	symbol.next()
+
+	if symbol.chunk != "(" {
+		return false
+	}
+	for {
+		if symbol.chunk == ")" {
+			return true
+		}
+		if symbol.chunk == "" {
+			return false
+		}
+		symbol.next()
+	}
+}
+
+func parseLink(tokens []Token, idx int) (string, string, int) {
+	display := strings.Builder{}
+	target := strings.Builder{}
+	end := idx
+
+	for i := idx + 1; i < len(tokens); i++ {
+		if tokens[i].chunk == "]" {
+			end = idx + 2
+			break
+		}
+		display.WriteString(tokens[i].chunk)
+	}
+	for i := end; i < len(tokens); i++ {
+		if tokens[i].chunk == ")" {
+			end = i
+			break
+		}
+		target.WriteString(tokens[i].chunk)
+	}
+	return display.String(), target.String(), end
 }
 
 func prepend(suffix *strings.Builder, current string) {
@@ -208,4 +266,8 @@ func parseNote(in string) (uint16, int) {
 		panic(err)
 	}
 	return uint16(n), idx
+}
+
+func writeLink(buf *bytes.Buffer, target string, display string, class string) {
+	fmt.Fprintf(buf, `<a href="%s" class="%s"></a>`, html.EscapeString(target), html.EscapeString(class), html.EscapeString(display))
 }

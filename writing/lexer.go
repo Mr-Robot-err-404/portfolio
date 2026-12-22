@@ -320,6 +320,7 @@ func (symbol *Symbol) next() {
 		symbol.Token = token
 		return
 	}
+	symbol.Token = Token{}
 }
 
 func nestedInStruct(symbol *Symbol) bool {
