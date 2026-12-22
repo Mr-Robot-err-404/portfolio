@@ -1,5 +1,5 @@
 ---
-title: Why the hell am I building a CPU emulator?
+title: Why on Earth am I building a CPU emulator?
 subtitle: An exploration of the bare metal machine
 date: 2026-12-15
 series: glassheap
@@ -49,7 +49,7 @@ power_off :: proc "c" () {
 	intrinsics.volatile_store(cast(^u32)SYSCON, POWEROFF)
 }
 ```
-Odin programmers will already notice that this looks nothing like typical Odin code. The reason is that my emulator program can't handle syscalls yet, so there's no operating system for the guest program to call on: everything is bare metal for now. Every procedure is marked as "c" to avoid Odin's context system, and I don't even have the luxury of printing to stdout: that also needs an operating system. I have to make do with the primitive UART address for getting characters on the screen.
+Odin programmers will already notice that this looks nothing like typical Odin code. The reason is that my emulator program can't handle syscalls yet, so there's no operating system for the guest program to call on: everything is bare metal for now. Every procedure is marked as `"c"` to avoid Odin's context system, and I don't even have the luxury of printing to `stdout`: that also needs an operating system. I have to make do with the primitive `UART` address for getting characters on the screen.
 
 ```
 @(export) :: keeps kmain visible to the linker.
@@ -62,15 +62,14 @@ SYSCON    :: storing 0x5555 here powers off the machine.
 Odin build command:
 
 ```
-odin build hellope.odin -file -target:freestanding_riscv64 -build-mode:obj -no-crt -no-entry-point -default-to-nil-allocator -use-single-module
-```
-
-```
--target:freestanding_riscv64 :: RISC-V machine code with no OS assumed.
--no-crt -no-entry-point      :: No C runtime and no Odin startup code, both require an OS.
--default-to-nil-allocator    :: Odin's default allocators also expect an OS.
--build-mode:obj              :: Output an object file rather than an executable, which the linker will finish.
--use-single-module           :: Emit one object file instead of one per unit.
+flags=(
+	-target:freestanding_riscv64  # RISC-V machine code with no OS assumed.
+	-no-crt -no-entry-point       # No C runtime nor Odin startup code: both require an OS.
+	-default-to-nil-allocator     # Odin's default allocators also expect an OS.
+	-build-mode:obj               # Object file for linker.
+	-use-single-module            # Emit one object file instead of one per unit.
+)
+odin build hellope.odin -file "${flags[@]}"
 ```
 
 With no C runtime, nothing prepares the CPU before kmain, so this assembly code replaces it: 
@@ -82,7 +81,7 @@ _start:
 	la sp, _stack_top       # sets the stack pointer to _stack_top (defined by linker)
 	call kmain              # the guest program's entrypoint
 hang:
-	j hang                  # if kmain returns, this continues looping instead of executing garbage
+	j hang                  # if kmain returns, continue looping instead of executing
 ```
 
 Next, llvm-mc takes that assembly file and turns it into an object file for the linker:
@@ -115,7 +114,7 @@ Why use `0x80000000` as the RAM starting address? This is to match QEMU's conven
 ```
 *(.text.boot)            :: Puts _start first in the program.
 .rodata / .data / .bss   :: Constants and initialised / zeroed globals.
-_stack_top = . + 0x10000 :: Stack size of 64KB: as the stack grows, the stack pointer approaches the program's end address.
+_stack_top = . + 0x10000 :: Stack size of 64KB.
 ```
 
 Running the linker:
@@ -190,7 +189,7 @@ read :: proc(source: []byte, offset: i32, $T: typeid) -> T {
 }
 ```
 
-`read` is a helper that interprets bytes as an unsigned integer, usually in the range u16 -> u64. Since ELF uses little-endian for storing bytes, this works fine.
+`read` is a helper that interprets bytes as an unsigned integer, usually in the range `u16 -> u64`. Since ELF uses little-endian for storing bytes, this works fine.
 
 Once the file header has been read, I can now iterate through the program headers. The only header type we care about is `TYPE_PT_LOAD`, which describes a data chunk to be loaded into RAM.
 

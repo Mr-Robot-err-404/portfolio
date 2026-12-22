@@ -188,9 +188,14 @@ func parseTokens(block string, mode int) []Token {
 			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
 
 		case r == '\'':
-			end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
-			chunk.WriteRune('\'')
-			token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: end + 1}
+			if mode == OdinMode {
+				end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
+				chunk.WriteRune('\'')
+				token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: end + 1}
+			} else {
+				chunk.WriteRune('\'')
+				token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: i + 1}
+			}
 
 		case r == '`':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '`' })

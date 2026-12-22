@@ -175,6 +175,16 @@ func paragraph(line string, footer map[uint16]string) []byte {
 	return buf.Bytes()
 }
 
+func isBold(tokens []Token, i int) bool {
+	if i >= len(tokens)-1 {
+		return false
+	}
+	if tokens[i].chunk != "*" || tokens[i+1].chunk != "*" {
+		return false
+	}
+	return true
+}
+
 func isLink(tokens []Token, i int) bool {
 	if tokens[i].chunk != "[" {
 		return false
