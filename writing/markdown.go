@@ -136,91 +136,32 @@ func markdownToHTML(body string, article Article) []byte {
 
 func paragraph(line string, footer map[uint16]string) []byte {
 	buf := bytes.Buffer{}
+	tokens := parseTokens(line)
 
-	idx := strings.Index(line, "[^")
-	if idx == -1 {
-		buf.WriteString(line)
-		return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
-			return buf.String()[idx] == byte(Backtick)
-		}))
-	}
-	buf.WriteString(html.EscapeString(line[:idx]))
-	rest := line[idx:]
-	n, end := parseNote(rest)
-
-	note, ok := footer[n]
-	if !ok {
-		fmt.Println("note wasn't found", n)
-		buf.WriteString(line[end:])
-		return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
-			return buf.String()[idx] == byte(Backtick)
-		}))
-	}
-	fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
-	fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
-	buf.WriteString(rest[end+1:])
-	return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
-		return buf.String()[idx] == byte(Backtick)
-	}))
-}
-
-func handleLinks(in string) []byte {
-	buf := bytes.Buffer{}
-	idx := strings.Index(in, "[")
-
-	if idx == -1 {
-		buf.WriteString(in)
-		return buf.Bytes()
-	}
-	buf.WriteString(in[:idx])
-	end := strings.Index(in, "]")
-
-	if end == -1 {
-		buf.WriteString(in[idx+1:])
-		return buf.Bytes()
-	}
-	display := in[idx+1 : end]
-	rest := in[end+1:]
-
-	if !strings.Contains(rest, "(") || !strings.Contains(rest, ")") {
-		buf.WriteString(rest)
-		return buf.Bytes()
-	}
-	open := strings.Index(rest, "(")
-	closer := strings.Index(rest, ")")
-	link := rest[open+1 : closer]
-
-	fmt.Fprintf(&buf, `<a href="%s">%s</a>`, html.EscapeString(link), html.EscapeString(display))
-	buf.WriteString(rest[closer+1:])
-	return buf.Bytes()
-}
-
-func replaceTarget(in string, target func(idx int) bool) string {
-	buf := bytes.Buffer{}
-	prev := strings.Builder{}
-
-	for i := 0; i < len(in); i++ {
-		if !target(i) {
-			prev.WriteByte(in[i])
-			continue
-		}
-		buf.WriteString(prev.String())
-		prev.Reset()
-
-		rest := in[i+1:]
-		idx := strings.Index(rest, string(Backtick))
-		if idx == -1 {
-			prev.WriteString(rest)
+	for i := 0; i < len(tokens); i++ {
+		for j := i; j < len(tokens); j++ {
+			if tokens[j].enum == Space || tokens[j].enum == Newline {
+				buf.WriteString(tokens[j].chunk)
+				continue
+			}
+			i = j
 			break
 		}
-		block := rest[:idx]
-		buf.WriteString("<code>")
-		buf.WriteString(block)
-		buf.WriteString("</code>")
-		i += len(block) + 1
+		current := tokens[i]
+
+		switch current.enum {
+		case EscapeString:
+			writeCode(&buf, "ty", strings.Trim(current.chunk, string(Backtick)))
+
+		case String:
+			// writeSpan(&buf, "str", current.chunk)
+			buf.WriteString(current.chunk)
+
+		default:
+			buf.WriteString(current.chunk)
+		}
 	}
-	buf.WriteString(prev.String())
-	return buf.String()
+	return buf.Bytes()
 }
 
 func prepend(suffix *strings.Builder, current string) {

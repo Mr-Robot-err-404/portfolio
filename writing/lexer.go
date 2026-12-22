@@ -14,6 +14,7 @@ const (
 	Operator
 	Comment
 	String
+	EscapeString
 	Number
 	Space
 	Newline
@@ -100,7 +101,7 @@ func highlightOdin(block string) []byte {
 			writeSpan(&buf, "com", current.chunk)
 			continue
 
-		case String:
+		case String, EscapeString:
 			symbol := Symbol{tokens: tokens, idx: i}
 			symbol.previous()
 
@@ -182,7 +183,13 @@ func parseTokens(block string) []Token {
 
 		case r == '\'':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
+			chunk.WriteRune('\'')
 			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
+
+		case r == '`':
+			end := scan(&chunk, block, i, func(current rune) bool { return current == '`' })
+			chunk.WriteRune('`')
+			token = Token{enum: EscapeString, chunk: chunk.String(), start: i, end: end + 1}
 		}
 		chunk.Reset()
 		tokens = append(tokens, token)
@@ -345,6 +352,10 @@ func occursBetween(tokens []Token, start int, end int, target string) bool {
 		}
 	}
 	return false
+}
+
+func writeCode(buf *bytes.Buffer, class string, value string) {
+	fmt.Fprintf(buf, `<code class="%s">%s</code>`, class, html.EscapeString(value))
 }
 
 func writeSpan(buf *bytes.Buffer, class string, value string) {
