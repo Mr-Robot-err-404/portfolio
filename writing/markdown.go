@@ -136,7 +136,7 @@ func markdownToHTML(body string, article Article) []byte {
 
 func paragraph(line string, footer map[uint16]string) []byte {
 	buf := bytes.Buffer{}
-	tokens := parseTokens(line)
+	tokens := parseTokens(line, MarkdownMode)
 
 	for i := 0; i < len(tokens); i++ {
 		for j := i; j < len(tokens); j++ {
@@ -152,17 +152,21 @@ func paragraph(line string, footer map[uint16]string) []byte {
 		switch current.enum {
 		case Operator:
 			switch {
-			case current.chunk == "[" && isLink(tokens, i):
+			case isLink(tokens, i):
 				display, target, end := parseLink(tokens, i)
 				writeLink(&buf, target, display, "kw")
 				i = end
+
+			default:
+				buf.WriteString(current.chunk)
 			}
+
 		case EscapeString:
 			writeCode(&buf, "ty", strings.Trim(current.chunk, string(Backtick)))
 
 		case String:
-			// writeSpan(&buf, "str", current.chunk)
-			buf.WriteString(current.chunk)
+			writeSpan(&buf, "str", current.chunk)
+			// buf.WriteString(current.chunk)
 
 		default:
 			buf.WriteString(current.chunk)
@@ -172,6 +176,9 @@ func paragraph(line string, footer map[uint16]string) []byte {
 }
 
 func isLink(tokens []Token, i int) bool {
+	if tokens[i].chunk != "[" {
+		return false
+	}
 	symbol := Symbol{idx: i, tokens: tokens}
 	symbol.next()
 
@@ -179,7 +186,7 @@ func isLink(tokens []Token, i int) bool {
 		if symbol.chunk == "]" {
 			break
 		}
-		if symbol.chunk == "" || symbol.enum != Identifier {
+		if symbol.chunk == "" {
 			return false
 		}
 		symbol.next()
@@ -207,7 +214,7 @@ func parseLink(tokens []Token, idx int) (string, string, int) {
 
 	for i := idx + 1; i < len(tokens); i++ {
 		if tokens[i].chunk == "]" {
-			end = idx + 2
+			end = i + 2
 			break
 		}
 		display.WriteString(tokens[i].chunk)
@@ -269,5 +276,5 @@ func parseNote(in string) (uint16, int) {
 }
 
 func writeLink(buf *bytes.Buffer, target string, display string, class string) {
-	fmt.Fprintf(buf, `<a href="%s" class="%s"></a>`, html.EscapeString(target), html.EscapeString(class), html.EscapeString(display))
+	fmt.Fprintf(buf, `<a href="%s" class="%s">%s</a>`, html.EscapeString(target), html.EscapeString(class), html.EscapeString(display))
 }

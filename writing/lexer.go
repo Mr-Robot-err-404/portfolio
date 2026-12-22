@@ -14,6 +14,7 @@ const (
 	Operator
 	Comment
 	String
+	SingleQuote
 	EscapeString
 	Number
 	Space
@@ -33,6 +34,11 @@ var (
 	Other       = []rune{'?', '#', '$', '@'}
 )
 
+const (
+	OdinMode int = iota
+	MarkdownMode
+)
+
 var AllOperators = append(Operators, append(Punctuation, Other...)...)
 
 var MultiOps = []string{
@@ -49,7 +55,7 @@ var BuiltInKeywords = []string{"len", "nil", "context"}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
-	tokens := parseTokens(block)
+	tokens := parseTokens(block, OdinMode)
 
 	for i := 0; i < len(tokens); i++ {
 		for j := i; j < len(tokens); j++ {
@@ -101,7 +107,7 @@ func highlightOdin(block string) []byte {
 			writeSpan(&buf, "com", current.chunk)
 			continue
 
-		case String, EscapeString:
+		case String, EscapeString, SingleQuote:
 			symbol := Symbol{tokens: tokens, idx: i}
 			symbol.previous()
 
@@ -118,7 +124,7 @@ func highlightOdin(block string) []byte {
 	return buf.Bytes()
 }
 
-func parseTokens(block string) []Token {
+func parseTokens(block string, mode int) []Token {
 	tokens := []Token{}
 	chunk := strings.Builder{}
 
@@ -126,13 +132,13 @@ func parseTokens(block string) []Token {
 		r := rune(block[i])
 		token := Token{start: i, end: i + 1}
 		switch {
-		case r == '/' && block[i+1] == '/':
+		case mode == OdinMode && r == '/' && block[i+1] == '/':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current == '\n'
 			})
 			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
 
-		case r == '/' && block[i+1] == '*':
+		case mode == OdinMode && r == '/' && block[i+1] == '*':
 			chunk.WriteByte(block[i])
 			end := len(block)
 
@@ -184,7 +190,7 @@ func parseTokens(block string) []Token {
 		case r == '\'':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
 			chunk.WriteRune('\'')
-			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
+			token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: end + 1}
 
 		case r == '`':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '`' })
