@@ -61,7 +61,9 @@ SYSCON    :: storing 0x5555 here powers off the machine.
 
 Odin build command:
 
-`odin build hellope.odin -file -target:freestanding_riscv64 -build-mode:obj -no-crt -no-entry-point -default-to-nil-allocator -use-single-module`
+```
+odin build hellope.odin -file -target:freestanding_riscv64 -build-mode:obj -no-crt -no-entry-point -default-to-nil-allocator -use-single-module
+```
 
 ```
 -target:freestanding_riscv64 :: RISC-V machine code with no OS assumed.
@@ -85,7 +87,9 @@ hang:
 
 Next, llvm-mc takes that assembly file and turns it into an object file for the linker:
 
-`llvm-mc -triple=riscv64 -mattr=+m,+f,+d -filetype=obj boot.s -o boot.o`
+```
+llvm-mc -triple=riscv64 -mattr=+m,+f,+d -filetype=obj boot.s -o boot.o
+```
 
 Finally, the linker joins both object files into one ELF executable. Its instructions:
 
@@ -116,7 +120,9 @@ _stack_top = . + 0x10000 :: Stack size of 64KB: as the stack grows, the stack po
 
 Running the linker:
 
-`ld.lld -T link.ld hellope.o boot.o -o hellope.elf --defsym __tls_get_addr=0x80000000`
+```
+ld.lld -T link.ld hellope.o boot.o -o hellope.elf --defsym __tls_get_addr=0x80000000
+```
 
 ```
 --defsym __tls_get_addr=0x80000000 :: gives a C runtime helper a placeholder address.

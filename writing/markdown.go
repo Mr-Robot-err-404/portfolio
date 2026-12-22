@@ -86,6 +86,11 @@ func markdownToHTML(body string, article Article) []byte {
 				language = Text
 				continue
 			}
+			if !strings.HasPrefix(line, "```") {
+				block = ParagraphBlock
+				buf.Write(paragraph(line, footer))
+				continue
+			}
 			block = CodeBlock
 
 			if strings.HasPrefix(line, "```odin") {
@@ -135,7 +140,9 @@ func paragraph(line string, footer map[uint16]string) []byte {
 	idx := strings.Index(line, "[^")
 	if idx == -1 {
 		buf.WriteString(line)
-		return handleLinks(replaceCodeBlocks(buf.String()))
+		return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
+			return buf.String()[idx] == byte(Backtick)
+		}))
 	}
 	buf.WriteString(html.EscapeString(line[:idx]))
 	rest := line[idx:]
@@ -145,12 +152,16 @@ func paragraph(line string, footer map[uint16]string) []byte {
 	if !ok {
 		fmt.Println("note wasn't found", n)
 		buf.WriteString(line[end:])
-		return handleLinks(replaceCodeBlocks(buf.String()))
+		return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
+			return buf.String()[idx] == byte(Backtick)
+		}))
 	}
 	fmt.Fprintf(&buf, `<sup><a href="#note-%d" id="ref-%d">%d</a></sup>`, n, n, n)
 	fmt.Fprintf(&buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, html.EscapeString(note))
 	buf.WriteString(rest[end+1:])
-	return handleLinks(replaceCodeBlocks(buf.String()))
+	return handleLinks(replaceTarget(buf.String(), func(idx int) bool {
+		return buf.String()[idx] == byte(Backtick)
+	}))
 }
 
 func handleLinks(in string) []byte {
@@ -184,12 +195,12 @@ func handleLinks(in string) []byte {
 	return buf.Bytes()
 }
 
-func replaceCodeBlocks(in string) string {
+func replaceTarget(in string, target func(idx int) bool) string {
 	buf := bytes.Buffer{}
 	prev := strings.Builder{}
 
 	for i := 0; i < len(in); i++ {
-		if in[i] != byte(Backtick) {
+		if !target(i) {
 			prev.WriteByte(in[i])
 			continue
 		}
@@ -206,7 +217,7 @@ func replaceCodeBlocks(in string) string {
 		buf.WriteString("<code>")
 		buf.WriteString(block)
 		buf.WriteString("</code>")
-		i += len(block)
+		i += len(block) + 1
 	}
 	buf.WriteString(prev.String())
 	return buf.String()
