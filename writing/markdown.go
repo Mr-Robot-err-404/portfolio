@@ -136,6 +136,7 @@ func markdownToHTML(body string, article Article) []byte {
 
 func paragraph(line string, footer map[uint16]string) []byte {
 	buf := bytes.Buffer{}
+	bold := false
 	tokens := parseTokens(line, MarkdownMode)
 
 	for i := 0; i < len(tokens); i++ {
@@ -157,6 +158,15 @@ func paragraph(line string, footer map[uint16]string) []byte {
 				writeLink(&buf, target, display, "kw")
 				i = end
 
+			case isBold(tokens, i):
+				if bold {
+					buf.WriteString("</strong>")
+				} else {
+					buf.WriteString("<strong>")
+				}
+				bold = !bold
+				i++
+
 			default:
 				buf.WriteString(current.chunk)
 			}
@@ -173,16 +183,6 @@ func paragraph(line string, footer map[uint16]string) []byte {
 		}
 	}
 	return buf.Bytes()
-}
-
-func isBold(tokens []Token, i int) bool {
-	if i >= len(tokens)-1 {
-		return false
-	}
-	if tokens[i].chunk != "*" || tokens[i+1].chunk != "*" {
-		return false
-	}
-	return true
 }
 
 func isLink(tokens []Token, i int) bool {
@@ -287,4 +287,11 @@ func parseNote(in string) (uint16, int) {
 
 func writeLink(buf *bytes.Buffer, target string, display string, class string) {
 	fmt.Fprintf(buf, `<a href="%s" class="%s">%s</a>`, html.EscapeString(target), html.EscapeString(class), html.EscapeString(display))
+}
+
+func isBold(tokens []Token, i int) bool {
+	if i >= len(tokens)-1 {
+		return false
+	}
+	return tokens[i].chunk == "*" && tokens[i+1].chunk == "*"
 }
