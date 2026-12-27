@@ -61,6 +61,7 @@
  * @property {() => void} clear
  * @property {(handler: (event: KeyboardEvent) => boolean) => void} attachCustomKeyEventHandler
  * @property {(handler: (data: string) => void) => Disposable} onData
+ * @property {(handler: (size: { cols: number, rows: number }) => void) => Disposable} onResize
  */
 
 /** @typedef {new (options?: TerminalOptions) => TerminalInstance} TerminalConstructor */

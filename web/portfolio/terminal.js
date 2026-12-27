@@ -36,20 +36,26 @@ terminal.options.convertEol = true;
 const terminalElement = document.querySelector("#terminal");
 if (!(terminalElement instanceof HTMLElement)) throw new Error("Terminal element not found");
 
-terminal.open(terminalElement);
-fit.fit();
+document.fonts.load('14px "IBM Plex Mono"', "─").finally(() => {
+  terminal.open(terminalElement);
+  fit.fit();
+});
 
 const protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(`${protocol}//${location.host}/shell`);
 
 socket.binaryType = "arraybuffer";
 
-socket.addEventListener("open", () => {
+function sendResize() {
+  if (socket.readyState !== WebSocket.OPEN) return;
   socket.send(JSON.stringify({
     event: "resize",
     resize: { cols: terminal.cols, rows: terminal.rows },
   }));
-});
+}
+
+socket.addEventListener("open", sendResize);
+terminal.onResize(sendResize);
 
 socket.addEventListener("message", async (event) => {
   if (typeof event.data === "string") {
