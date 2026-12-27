@@ -1,6 +1,6 @@
 ---
 title: Why on Earth am I building a CPU emulator?
-subtitle: An exploration of the bare metal machine
+subtitle: An exploration of the bare-metal machine
 date: 2026-12-15
 series: glassheap
 episode: 1
@@ -198,8 +198,8 @@ TYPE_PT_LOAD :: 1
 
 PROGRAM_HEADER :: enum i32 {
 	TYPE   = 0,     
-	OFFSET = 8,	// index in the ELF file
-	VADDR  = 16,	// RAM address to target
+	OFFSET = 8,     // index in the ELF file
+	VADDR  = 16,    // RAM address to target
 	FILESZ = 32,    // size of the data chunk
 }
 
