@@ -34,11 +34,6 @@ var (
 	Other       = []rune{'?', '#', '$', '@'}
 )
 
-const (
-	OdinMode int = iota
-	MarkdownMode
-)
-
 var AllOperators = append(Operators, append(Punctuation, Other...)...)
 
 var MultiOps = []string{
@@ -46,6 +41,8 @@ var MultiOps = []string{
 	"::", ":=", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
 	"+=", "-=", "*=", "/=", "%=", "&=", "|=", "~=", "%%", "&~", "->",
 }
+var EndShellFlag = []rune{' ', '\t', '\n', '|', '&', ';', '(', ')', '<', '>'}
+
 var GeneralKeywords = []string{"return", "if", "do", "for", "range", "switch", "case", "proc", "dynamic", "continue", "cast", "in", "var"}
 var DataKeywords = []string{"struct", "enum", "union"}
 var Keywords = append(GeneralKeywords, DataKeywords...)
@@ -55,7 +52,7 @@ var BuiltInKeywords = []string{"len", "nil", "context"}
 
 func highlightOdin(block string) []byte {
 	buf := bytes.Buffer{}
-	tokens := parseTokens(block, OdinMode)
+	tokens := parseOdinTokens(block)
 
 	for i := 0; i < len(tokens); i++ {
 		for j := i; j < len(tokens); j++ {
@@ -101,11 +98,9 @@ func highlightOdin(block string) []byte {
 
 		case Operator:
 			writeSpan(&buf, "op", current.chunk)
-			continue
 
 		case Comment:
 			writeSpan(&buf, "com", current.chunk)
-			continue
 
 		case String, EscapeString, SingleQuote:
 			symbol := Symbol{tokens: tokens, idx: i}
@@ -124,7 +119,7 @@ func highlightOdin(block string) []byte {
 	return buf.Bytes()
 }
 
-func parseTokens(block string, mode int) []Token {
+func parseOdinTokens(block string) []Token {
 	tokens := []Token{}
 	chunk := strings.Builder{}
 
@@ -132,13 +127,13 @@ func parseTokens(block string, mode int) []Token {
 		r := rune(block[i])
 		token := Token{start: i, end: i + 1}
 		switch {
-		case mode == OdinMode && r == '/' && block[i+1] == '/':
+		case r == '/' && block[i+1] == '/':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current == '\n'
 			})
 			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
 
-		case mode == OdinMode && r == '/' && block[i+1] == '*':
+		case r == '/' && block[i+1] == '*':
 			chunk.WriteByte(block[i])
 			end := len(block)
 
@@ -188,19 +183,117 @@ func parseTokens(block string, mode int) []Token {
 			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
 
 		case r == '\'':
-			if mode == OdinMode {
-				end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
-				chunk.WriteRune('\'')
-				token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: end + 1}
-			} else {
-				chunk.WriteRune('\'')
-				token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: i + 1}
-			}
+			end := scan(&chunk, block, i, func(current rune) bool { return current == '\'' })
+			chunk.WriteRune('\'')
+			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
+
+		case r == '`':
+			end := scan(&chunk, block, i, func(current rune) bool { return current == '`' })
+			chunk.WriteRune('`')
+			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
+		}
+		chunk.Reset()
+		tokens = append(tokens, token)
+		i += (token.end - token.start)
+	}
+	return tokens
+}
+
+func parseMarkdownTokens(block string) []Token {
+	tokens := []Token{}
+	chunk := strings.Builder{}
+
+	for i := 0; i < len(block); {
+		r := rune(block[i])
+		token := Token{start: i, end: i + 1}
+		switch {
+		case unicode.IsLetter(r):
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return !unicode.IsLetter(current) && !unicode.IsNumber(current) && current != '_'
+			})
+			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
+
+		case unicode.IsNumber(r):
+			end := scan(&chunk, block, i, func(current rune) bool {
+				hexLetters := []rune{'a', 'b', 'c', 'd', 'e', 'f', 'x'}
+				return !unicode.IsNumber(current) && !slices.Contains(hexLetters, current) && current != '_' && current != '.'
+			})
+			token = Token{enum: Number, chunk: chunk.String(), start: i, end: end}
+
+		case slices.Contains(AllOperators, r):
+			end := scan(&chunk, block, i, func(current rune) bool {
+				if len(chunk.String()) == 0 {
+					return !slices.Contains(AllOperators, current)
+				}
+				return !slices.Contains(MultiOps, chunk.String()+string(current))
+			})
+			token = Token{enum: Operator, chunk: chunk.String(), start: i, end: end}
+
+		case r == ' ', r == '\t':
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return current != ' ' && current != '\t'
+			})
+			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
+
+		case r == '\n':
+			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
+
+		case r == '"':
+			end := scan(&chunk, block, i, func(current rune) bool { return current == '"' })
+			chunk.WriteRune('"')
+			token = Token{enum: String, chunk: chunk.String(), start: i, end: end + 1}
+
+		case r == '\'':
+			chunk.WriteRune('\'')
+			token = Token{enum: SingleQuote, chunk: chunk.String(), start: i, end: i + 1}
 
 		case r == '`':
 			end := scan(&chunk, block, i, func(current rune) bool { return current == '`' })
 			chunk.WriteRune('`')
 			token = Token{enum: EscapeString, chunk: chunk.String(), start: i, end: end + 1}
+		}
+		chunk.Reset()
+		tokens = append(tokens, token)
+		i += (token.end - token.start)
+	}
+	return tokens
+}
+
+func parseShellTokens(block string) []Token {
+	tokens := []Token{}
+	chunk := strings.Builder{}
+
+	for i := 0; i < len(block); {
+		r := rune(block[i])
+		token := Token{start: i, end: i + 1}
+		switch {
+		case r == '#':
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return current == '\n'
+			})
+			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
+
+		case r == '-':
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return slices.Contains(EndShellFlag, current)
+			})
+			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
+
+		case r == ' ', r == '\t':
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return current != ' ' && current != '\t'
+			})
+			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
+
+		case r == '\n':
+			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
+
+		default:
+			end := scan(&chunk, block, i, func(current rune) bool {
+				return slices.Contains(EndShellFlag, current)
+			})
+			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
+
 		}
 		chunk.Reset()
 		tokens = append(tokens, token)

@@ -61,7 +61,7 @@ SYSCON    :: storing 0x5555 here powers off the machine.
 
 Odin build command:
 
-```
+```shell
 flags=(
 	-target:freestanding_riscv64  # RISC-V machine code with no OS assumed.
 	-no-crt -no-entry-point       # No C runtime nor Odin startup code: both require an OS.
@@ -84,9 +84,9 @@ hang:
 	j hang                  # if kmain returns, continue looping instead of executing
 ```
 
-Next, llvm-mc takes that assembly file and turns it into an object file for the linker:
+Next, `llvm-mc` takes that assembly file and turns it into an object file for the linker:
 
-```
+```shell
 llvm-mc -triple=riscv64 -mattr=+m,+f,+d -filetype=obj boot.s -o boot.o
 ```
 

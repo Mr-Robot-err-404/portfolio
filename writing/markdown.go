@@ -19,6 +19,7 @@ const (
 	Text int = iota
 	Odin
 	Assembly
+	Shell
 )
 
 const (
@@ -74,13 +75,11 @@ func markdownToHTML(body string, article Article) []byte {
 
 				switch language {
 				case Odin:
-					buf.WriteString("<pre><code>")
-					buf.Write(highlightOdin(code.String()))
-					buf.WriteString("</code></pre>")
+					writeCodeBlock(&buf, highlightOdin(code.String()))
+				case Shell:
+					writeCodeBlock(&buf, highlightShell(code.String()))
 				default:
-					buf.WriteString("<pre><code>")
-					buf.Write(code.Bytes())
-					buf.WriteString("</code></pre>")
+					writeCodeBlock(&buf, code.Bytes())
 				}
 				code.Reset()
 				language = Text
@@ -93,8 +92,12 @@ func markdownToHTML(body string, article Article) []byte {
 			}
 			block = CodeBlock
 
-			if strings.HasPrefix(line, "```odin") {
+			switch {
+			case strings.HasPrefix(line, "```odin"):
 				language = Odin
+
+			case strings.HasPrefix(line, "```shell"):
+				language = Shell
 			}
 			continue
 		}
@@ -137,7 +140,7 @@ func markdownToHTML(body string, article Article) []byte {
 func paragraph(line string, footer map[uint16]string) []byte {
 	buf := bytes.Buffer{}
 	bold := false
-	tokens := parseTokens(line, MarkdownMode)
+	tokens := parseMarkdownTokens(line)
 
 	for i := 0; i < len(tokens); i++ {
 		for j := i; j < len(tokens); j++ {
@@ -287,6 +290,12 @@ func parseNote(in string) (uint16, int) {
 
 func writeLink(buf *bytes.Buffer, target string, display string, class string) {
 	fmt.Fprintf(buf, `<a href="%s" class="%s">%s</a>`, html.EscapeString(target), html.EscapeString(class), html.EscapeString(display))
+}
+
+func writeCodeBlock(buf *bytes.Buffer, code []byte) {
+	buf.WriteString("<pre><code>")
+	buf.Write(code)
+	buf.WriteString("</code></pre>")
 }
 
 func isBold(tokens []Token, i int) bool {
