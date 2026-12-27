@@ -77,10 +77,10 @@ With no C runtime, nothing prepares the CPU before kmain, so this assembly code 
 ```asm
 .section .text.boot	   
 .global _start	            
-_start:
+_start: 
 	la sp, _stack_top       # sets the stack pointer to _stack_top (defined by linker)
 	call kmain              # the guest program's entrypoint
-hang:
+hang: 
 	j hang                  # if kmain returns, continue looping instead of executing
 ```
 

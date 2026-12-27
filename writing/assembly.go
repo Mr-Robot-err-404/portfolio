@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-var EndAsmIdentifier = []rune{',', '(', ')', '#', ' ', rune(Newline)}
+var EndAsmIdentifier = []rune{',', '(', ')', '#', ' '}
 var AssemblyKeywords = []string{".section", ".global", ".word"}
 var RegisterName = []string{
 	"zero",
@@ -53,12 +53,12 @@ func highlightAssembly(block string) []byte {
 		current := tokens[i]
 
 		if current.chunk == "j" {
-			fmt.Println(tokens[i-3])
-			fmt.Println(tokens[i-2])
-			fmt.Println(tokens[i-1])
-			fmt.Println(tokens[i])
+			fmt.Println(tokens[i-4], enumLabel(tokens[i-4].enum))
+			fmt.Println(tokens[i-3], enumLabel(tokens[i-3].enum))
+			fmt.Println(tokens[i-2], enumLabel(tokens[i-2].enum))
+			fmt.Println(tokens[i-1], enumLabel(tokens[i-1].enum))
+			fmt.Println(tokens[i], enumLabel(tokens[i].enum))
 		}
-
 		switch current.enum {
 		case Comment:
 			writeSpan(&buf, "com", current.chunk)
@@ -133,7 +133,6 @@ func parseAssemblyTokens(block string) []Token {
 			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
 
 		case '\n':
-			chunk.WriteRune(r)
 			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
 
 		case ',':
@@ -142,7 +141,7 @@ func parseAssemblyTokens(block string) []Token {
 
 		default:
 			end := scan(&chunk, block, i, func(current rune) bool {
-				return slices.Contains(EndAsmIdentifier, current)
+				return slices.Contains(EndAsmIdentifier, current) || current == rune(Newline)
 			})
 			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
 		}
@@ -151,4 +150,28 @@ func parseAssemblyTokens(block string) []Token {
 		i += (token.end - token.start)
 	}
 	return tokens
+}
+
+func enumLabel(enum int) string {
+	switch enum {
+	case Identifier:
+		return "Identifier"
+	case Operator:
+		return "Operator"
+	case Comment:
+		return "Comment"
+	case String:
+		return "String"
+	case SingleQuote:
+		return "SingleQuote"
+	case EscapeString:
+		return "EscapeString"
+	case Number:
+		return "Number"
+	case Space:
+		return "Space"
+	case Newline:
+		return "Newline"
+	}
+	return "unknown"
 }
