@@ -1,5 +1,5 @@
-:root,
-[data-theme="kanagawa"] {
+:root {
+  color-scheme: dark;
   --bg: #1f1f28;
   --surface: #2a2a37;
   --text: #dcd7ba;
@@ -7,20 +7,7 @@
   --accent: #98bb6c;
   --shadow: #7e9cd8;
   --gold: #e6c384;
-}
 
-[data-theme="catppuccin-latte"],
-:root:has(#theme:checked) {
-  --bg: #eff1f5;
-  --surface: #e6e9ef;
-  --text: #4c4f69;
-  --muted: #8c8fa1;
-  --accent: #40a02b;
-  --shadow: #1e66f5;
-  --gold: #df8e1d;
-}
-
-:root {
   --site-bg: var(--bg);
   --site-ink: var(--text);
   --site-faded: var(--muted);

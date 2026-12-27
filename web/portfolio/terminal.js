@@ -27,9 +27,6 @@ const terminal = new XTerm({
   theme: terminalTheme(),
 });
 
-document.querySelector("#theme")?.addEventListener("change", () => {
-  terminal.options.theme = terminalTheme();
-});
 const fit = new XTermFitAddon();
 
 terminal.loadAddon(fit);
