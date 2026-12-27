@@ -99,7 +99,9 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .byline { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--s3); margin: 6px 0 var(--s3); }
 .byline .standfirst { margin: 0; }
 .date { flex-shrink: 0; color: var(--faded); font-size: 13px; }
-.byline .series { flex-shrink: 0; color: var(--code-field); font-size: 13px; }
+article .series { margin: 6px 0 0; color: var(--code-field); font-family: var(--mono); font-size: 13px; }
+.byline:has(+ .series) { margin-bottom: 6px; }
+.byline + .series { margin: 0 0 var(--s3); }
 
 h1, h2, h3 { margin: 0; font-weight: 400; line-height: 1.2; }
 h1 { font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -0.02em; }

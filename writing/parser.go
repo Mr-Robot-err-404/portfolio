@@ -113,6 +113,9 @@ func writeListItem(buf *bytes.Buffer, article Article) {
 	writeLine(buf, "<li>")
 	writeLine(buf, fmt.Sprintf(`<a href="/writing/%s">`, article.slug))
 	writeLine(buf, fmt.Sprintf(`<time datetime="%s">%s</time>`, article.date.Format("2006-01-02"), article.date.Format("Jan 02")))
+	if len(article.series) > 0 {
+		writeLine(buf, fmt.Sprintf(`<span class="series">[%s] #%d</span>`, html.EscapeString(article.series), article.episode))
+	}
 	writeLine(buf, fmt.Sprintf(`<span class="title">%s</span>`, html.EscapeString(article.title)))
 	writeLine(buf, fmt.Sprintf(`<span class="sub">%s</span>`, html.EscapeString(article.subtitle)))
 	writeLine(buf, "</a>")

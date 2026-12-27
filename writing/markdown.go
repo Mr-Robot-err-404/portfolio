@@ -44,13 +44,17 @@ func markdownToHTML(body string, article Article) []byte {
 	writeLine(&buf, `<main class="layout">`)
 	writeLine(&buf, `<article>`)
 	writeLine(&buf, fmt.Sprintf(`<h1>%s</h1>`, html.EscapeString(article.title)))
-	writeLine(&buf, `<div class="byline">`)
 
+	writeLine(&buf, `<div class="byline">`)
 	date := article.date.Format(time.DateOnly)
 	writeLine(&buf, fmt.Sprintf(`<time class="date" datetime="%s">%s</time>`, date, date))
 	writeLine(&buf, fmt.Sprintf(`<p class="standfirst">%s</p>`, html.EscapeString(article.subtitle)))
 	writeLine(&buf, "</div>")
 
+	if len(article.series) > 0 {
+		series := strings.ToUpper(article.series[0:1]) + article.series[1:]
+		writeLine(&buf, fmt.Sprintf(`<p class="series">%s, episode %d</p>`, html.EscapeString(series), article.episode))
+	}
 	code := bytes.Buffer{}
 	block := NoBlock
 	language := Text
