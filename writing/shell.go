@@ -13,26 +13,30 @@ func parseShellTokens(block string) []Token {
 	for i := 0; i < len(block); {
 		r := rune(block[i])
 		token := Token{start: i, end: i + 1}
-		switch {
-		case r == '#':
+		switch r {
+		case '#':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current == '\n'
 			})
 			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
 
-		case r == '-':
+		case '-':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return slices.Contains(EndShellFlag, current)
 			})
 			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
 
-		case r == ' ', r == '\t':
+		case '(', ')', '"', '$', '{', '}', '@', '[', ']':
+			chunk.WriteRune(r)
+			token = Token{enum: Operator, chunk: chunk.String(), start: i, end: i + 1}
+
+		case ' ', '\t':
 			end := scan(&chunk, block, i, func(current rune) bool {
 				return current != ' ' && current != '\t'
 			})
 			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
 
-		case r == '\n':
+		case '\n':
 			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
 
 		default:
@@ -71,7 +75,9 @@ func highlightShell(block string) []byte {
 				buf.WriteString(current.chunk)
 
 			default:
-				if previousToken(tokens, i).enum == Newline {
+				previous := previousToken(tokens, i)
+
+				if previous.enum == Newline || previous.chunk == "" {
 					writeSpan(&buf, "fn", current.chunk)
 					continue
 				}
@@ -83,10 +89,6 @@ func highlightShell(block string) []byte {
 			}
 
 		case Operator:
-			if inCommand(tokens, i) {
-				writeSpan(&buf, "cmd", current.chunk)
-				continue
-			}
 			buf.WriteString(current.chunk)
 
 		case Comment:
@@ -107,9 +109,6 @@ func previousToken(tokens []Token, i int) Token {
 }
 
 func inCommand(tokens []Token, idx int) bool {
-	if tokens[idx].enum == Identifier && tokens[idx].chunk[0] != '-' {
-		return true
-	}
 	for {
 		if idx < 0 || tokens[idx].enum == Newline {
 			idx++
@@ -120,16 +119,18 @@ func inCommand(tokens []Token, idx int) bool {
 		}
 		idx--
 	}
-	return tokens[idx].enum == Identifier && previousToken(tokens, idx).enum == Newline && !isVariable(tokens, idx)
+	if isVariable(tokens, idx) {
+		return false
+	}
+	previous := previousToken(tokens, idx)
+	return tokens[idx].enum == Identifier && (previous.enum == Newline || previous.chunk == "")
 }
 
 func isVariable(tokens []Token, i int) bool {
-	symbol := Symbol{idx: i, tokens: tokens}
-	symbol.next()
-	if symbol.chunk == "=" {
+	if strings.HasSuffix(tokens[i].chunk, "=") {
 		return true
 	}
-	symbol.idx = i
+	symbol := Symbol{idx: i, tokens: tokens}
 	symbol.previous()
 
 	if symbol.chunk == "{" {

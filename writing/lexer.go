@@ -41,7 +41,7 @@ var MultiOps = []string{
 	"::", ":=", "==", "!=", "<=", ">=", "&&", "||", "<<", ">>",
 	"+=", "-=", "*=", "/=", "%=", "&=", "|=", "~=", "%%", "&~", "->",
 }
-var EndShellFlag = []rune{' ', '\t', '\n', '|', '&', ';', '(', ')', '<', '>'}
+var EndShellFlag = []rune{' ', '\t', '\n', '|', '&', ';', '(', ')', '<', '>', '['}
 
 var GeneralKeywords = []string{"return", "if", "do", "for", "range", "switch", "case", "proc", "dynamic", "continue", "cast", "in", "var"}
 var DataKeywords = []string{"struct", "enum", "union"}
