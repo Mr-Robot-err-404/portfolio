@@ -55,14 +55,7 @@ func highlightOdin(block string) []byte {
 	tokens := parseOdinTokens(block)
 
 	for i := 0; i < len(tokens); i++ {
-		for j := i; j < len(tokens); j++ {
-			if tokens[j].enum == Space || tokens[j].enum == Newline {
-				buf.WriteString(tokens[j].chunk)
-				continue
-			}
-			i = j
-			break
-		}
+		fastForwardEmptySpace(&buf, tokens, &i)
 		current := tokens[i]
 
 		switch current.enum {
@@ -404,6 +397,17 @@ func nestedInStruct(symbol *Symbol) bool {
 			symbol.previous()
 			return symbol.enum == Identifier
 		}
+	}
+}
+
+func fastForwardEmptySpace(buf *bytes.Buffer, tokens []Token, i *int) {
+	for j := *i; j < len(tokens); j++ {
+		if tokens[j].enum == Space || tokens[j].enum == Newline {
+			buf.WriteString(tokens[j].chunk)
+			continue
+		}
+		*i = j
+		break
 	}
 }
 

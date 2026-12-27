@@ -75,8 +75,8 @@ odin build hellope.odin -file "${flags[@]}"
 With no C runtime, nothing prepares the CPU before kmain, so this assembly code replaces it: 
 
 ```asm
-.section .text.boot	        # for the linker to group code at starting address
-.global _start	                # exports _start for the linker to mark as the entrypoint
+.section .text.boot	   
+.global _start	            
 _start:
 	la sp, _stack_top       # sets the stack pointer to _stack_top (defined by linker)
 	call kmain              # the guest program's entrypoint

@@ -58,14 +58,7 @@ func highlightShell(block string) []byte {
 	tokens := parseShellTokens(block)
 
 	for i := 0; i < len(tokens); i++ {
-		for j := i; j < len(tokens); j++ {
-			if tokens[j].enum == Space || tokens[j].enum == Newline {
-				buf.WriteString(tokens[j].chunk)
-				continue
-			}
-			i = j
-			break
-		}
+		fastForwardEmptySpace(&buf, tokens, &i)
 		current := tokens[i]
 
 		switch current.enum {

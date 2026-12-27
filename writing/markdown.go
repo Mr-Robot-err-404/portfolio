@@ -72,12 +72,13 @@ func markdownToHTML(body string, article Article) []byte {
 		if rune(line[0]) == Backtick {
 			if block == CodeBlock {
 				block = NoBlock
-
 				switch language {
 				case Odin:
 					writeCodeBlock(&buf, highlightOdin(code.String()))
 				case Shell:
 					writeCodeBlock(&buf, highlightShell(code.String()))
+				case Assembly:
+					writeCodeBlock(&buf, highlightAssembly(code.String()))
 				default:
 					writeCodeBlock(&buf, code.Bytes())
 				}
@@ -91,13 +92,13 @@ func markdownToHTML(body string, article Article) []byte {
 				continue
 			}
 			block = CodeBlock
-
-			switch {
-			case strings.HasPrefix(line, "```odin"):
+			switch strings.TrimPrefix(line, "```") {
+			case "odin":
 				language = Odin
-
-			case strings.HasPrefix(line, "```shell"):
+			case "shell":
 				language = Shell
+			case "asm":
+				language = Assembly
 			}
 			continue
 		}
