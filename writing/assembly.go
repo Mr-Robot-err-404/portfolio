@@ -52,13 +52,6 @@ func highlightAssembly(block string) []byte {
 		fastForwardEmptySpace(&buf, tokens, &i)
 		current := tokens[i]
 
-		if current.chunk == "j" {
-			fmt.Println(tokens[i-4], enumLabel(tokens[i-4].enum))
-			fmt.Println(tokens[i-3], enumLabel(tokens[i-3].enum))
-			fmt.Println(tokens[i-2], enumLabel(tokens[i-2].enum))
-			fmt.Println(tokens[i-1], enumLabel(tokens[i-1].enum))
-			fmt.Println(tokens[i], enumLabel(tokens[i].enum))
-		}
 		switch current.enum {
 		case Comment:
 			writeSpan(&buf, "com", current.chunk)

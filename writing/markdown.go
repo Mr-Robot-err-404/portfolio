@@ -72,15 +72,16 @@ func markdownToHTML(body string, article Article) []byte {
 		if rune(line[0]) == Backtick {
 			if block == CodeBlock {
 				block = NoBlock
+				payload := strings.TrimRight(code.String(), "\n")
 				switch language {
 				case Odin:
-					writeCodeBlock(&buf, highlightOdin(code.String()))
+					writeCodeBlock(&buf, highlightOdin(payload))
 				case Shell:
-					writeCodeBlock(&buf, highlightShell(code.String()))
+					writeCodeBlock(&buf, highlightShell(payload))
 				case Assembly:
-					writeCodeBlock(&buf, highlightAssembly(code.String()))
+					writeCodeBlock(&buf, highlightAssembly(payload))
 				default:
-					writeCodeBlock(&buf, code.Bytes())
+					writeCodeBlock(&buf, bytes.TrimRight(code.Bytes(), "\n"))
 				}
 				code.Reset()
 				language = Text

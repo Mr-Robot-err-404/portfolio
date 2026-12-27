@@ -287,10 +287,10 @@ The goal is to take the first 32-bit instruction, `0x00011117`, and from the bit
 ### Instruction attributes and formats
 
 ```
-OPCODE :: the first value to extract which defines the instruction or its wider category. Always the lowest 7 bits.
-Format :: derived from the OPCODE, this defines how the bits are laid out as one of 6 types: R, I, S, B, U, J.
-Fields :: extract `rd`, `rs1`, `funct3`, `funct7` and `imm` from the format (if applicable), used to execute the instruction's rule.
-FUNCT3 :: often used to narrow down the exact instruction if the OPCODE is a category.
+OPCODE :: defines the instruction or its category.
+Format :: derived from the OPCODE, bits are laid out as one of 6 types: R, I, S, B, U, J.
+Fields :: `rd`, `rs1`, `funct3`, `funct7` and `imm`.
+FUNCT3 :: used to narrow down instruction if OPCODE is a category.
 ```
 
 In the case of `auipc`, the opcode maps directly to the instruction, rather than a category. 
