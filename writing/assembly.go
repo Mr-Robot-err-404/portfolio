@@ -2,7 +2,6 @@ package writing
 
 import (
 	"bytes"
-	"fmt"
 	"slices"
 	"strings"
 )

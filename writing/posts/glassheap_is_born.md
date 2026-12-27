@@ -289,7 +289,7 @@ The goal is to take the first 32-bit instruction, `0x00011117`, and from the bit
 ```
 OPCODE :: defines the instruction or its category.
 Format :: derived from the OPCODE, bits are laid out as one of 6 types: R, I, S, B, U, J.
-Fields :: `rd`, `rs1`, `funct3`, `funct7` and `imm`.
+Fields :: rd, rs1, funct3, funct7 & imm.
 FUNCT3 :: used to narrow down instruction if OPCODE is a category.
 ```
 
