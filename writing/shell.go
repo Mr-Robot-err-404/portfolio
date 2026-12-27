@@ -89,7 +89,14 @@ func highlightShell(block string) []byte {
 			}
 
 		case Operator:
-			buf.WriteString(current.chunk)
+			switch current.chunk {
+			case "[", "@", "]":
+				writeSpan(&buf, "op", current.chunk)
+			case `"`:
+				writeSpan(&buf, "str", current.chunk)
+			default:
+				buf.WriteString(current.chunk)
+			}
 
 		case Comment:
 			writeSpan(&buf, "com", current.chunk)

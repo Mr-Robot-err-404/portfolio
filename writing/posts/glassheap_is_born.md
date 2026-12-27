@@ -119,12 +119,11 @@ _stack_top = . + 0x10000 :: Stack size of 64KB.
 
 Running the linker:
 
-```
-ld.lld -T link.ld hellope.o boot.o -o hellope.elf --defsym __tls_get_addr=0x80000000
-```
-
-```
---defsym __tls_get_addr=0x80000000 :: gives a C runtime helper a placeholder address.
+```shell
+flags=(
+	--defsym __tls_get_addr=0x80000000  # gives a C runtime helper a placeholder address.
+)
+ld.lld -T link.ld hellope.o boot.o -o hellope.elf "${flags[@]}"
 ```
 
 The result is an ELF executable. Running it on QEMU:
