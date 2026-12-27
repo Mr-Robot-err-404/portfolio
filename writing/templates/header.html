@@ -5,4 +5,16 @@
     <a href="/portfolio/">portfolio</a>
     <label class="theme" title="Toggle theme"><input type="checkbox" id="theme" aria-label="Toggle theme">::</label>
   </nav>
+  <script>
+      const box = document.getElementById("theme");
+      const dark = matchMedia("(prefers-color-scheme: dark)");
+
+      const saved = localStorage.getItem("theme");
+      if (saved === "dark" && !dark.matches) box.checked = true;
+      if (saved === "light" && dark.matches) box.checked = true;
+
+      box.addEventListener("change", () => {
+        localStorage.setItem("theme", box.checked !== dark.matches ? "dark" : "light");
+      });
+  </script>
 </header>
