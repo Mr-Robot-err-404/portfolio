@@ -259,49 +259,6 @@ func parseMarkdownTokens(block string) []Token {
 	return tokens
 }
 
-func parseShellTokens(block string) []Token {
-	tokens := []Token{}
-	chunk := strings.Builder{}
-
-	for i := 0; i < len(block); {
-		r := rune(block[i])
-		token := Token{start: i, end: i + 1}
-		switch {
-		case r == '#':
-			end := scan(&chunk, block, i, func(current rune) bool {
-				return current == '\n'
-			})
-			token = Token{enum: Comment, chunk: chunk.String(), start: i, end: end}
-
-		case r == '-':
-			end := scan(&chunk, block, i, func(current rune) bool {
-				return slices.Contains(EndShellFlag, current)
-			})
-			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
-
-		case r == ' ', r == '\t':
-			end := scan(&chunk, block, i, func(current rune) bool {
-				return current != ' ' && current != '\t'
-			})
-			token = Token{enum: Space, chunk: chunk.String(), start: i, end: end}
-
-		case r == '\n':
-			token = Token{enum: Newline, chunk: string(r), start: i, end: i + 1}
-
-		default:
-			end := scan(&chunk, block, i, func(current rune) bool {
-				return slices.Contains(EndShellFlag, current)
-			})
-			token = Token{enum: Identifier, chunk: chunk.String(), start: i, end: end}
-
-		}
-		chunk.Reset()
-		tokens = append(tokens, token)
-		i += (token.end - token.start)
-	}
-	return tokens
-}
-
 type Compare func(current rune) bool
 
 func scan(chunk *strings.Builder, block string, start int, compare Compare) int {
