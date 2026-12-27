@@ -16,6 +16,8 @@
 
 * { box-sizing: border-box; }
 
+.theme { visibility: hidden; }
+
 html { background: var(--bg); color: var(--text); }
 
 body {

@@ -55,9 +55,6 @@ func highlightAssembly(block string) []byte {
 		case Comment:
 			writeSpan(&buf, "com", current.chunk)
 
-		case Operator:
-			writeSpan(&buf, "op", current.chunk)
-
 		case Identifier:
 			switch {
 			case strings.Contains(current.chunk, ":"):
@@ -69,26 +66,17 @@ func highlightAssembly(block string) []byte {
 			case isAssCommand(tokens, i):
 				writeSpan(&buf, "cmd", current.chunk)
 
-			case isAssModule(tokens, i):
-				writeSpan(&buf, "module", current.chunk)
-
 			case slices.Contains(RegisterName, current.chunk):
 				writeSpan(&buf, "field", current.chunk)
 
 			default:
-				writeSpan(&buf, "ty", current.chunk)
+				buf.WriteString(current.chunk)
 			}
 		default:
 			buf.WriteString(current.chunk)
 		}
 	}
 	return buf.Bytes()
-}
-
-func isAssModule(tokens []Token, idx int) bool {
-	symbol := Symbol{tokens: tokens, idx: idx}
-	symbol.previous()
-	return symbol.chunk == ".section"
 }
 
 func isAssCommand(tokens []Token, idx int) bool {
@@ -142,28 +130,4 @@ func parseAssemblyTokens(block string) []Token {
 		i += (token.end - token.start)
 	}
 	return tokens
-}
-
-func enumLabel(enum int) string {
-	switch enum {
-	case Identifier:
-		return "Identifier"
-	case Operator:
-		return "Operator"
-	case Comment:
-		return "Comment"
-	case String:
-		return "String"
-	case SingleQuote:
-		return "SingleQuote"
-	case EscapeString:
-		return "EscapeString"
-	case Number:
-		return "Number"
-	case Space:
-		return "Space"
-	case Newline:
-		return "Newline"
-	}
-	return "unknown"
 }
