@@ -160,6 +160,12 @@ func paragraph(line string, footer map[uint16]string) []byte {
 				writeLink(&buf, target, display, "kw")
 				i = end
 
+			case isAppendix(tokens, i):
+				key, end := parseAppendix(tokens, i)
+				note := footer[key]
+				writeAppendix(&buf, key, string(paragraph(note, footer)))
+				i = end
+
 			case isBold(tokens, i):
 				if bold {
 					buf.WriteString("</strong>")
@@ -178,13 +184,40 @@ func paragraph(line string, footer map[uint16]string) []byte {
 
 		case String:
 			writeSpan(&buf, "str", current.chunk)
-			// buf.WriteString(current.chunk)
 
 		default:
 			buf.WriteString(current.chunk)
 		}
 	}
 	return buf.Bytes()
+}
+
+func parseAppendix(tokens []Token, idx int) (uint16, int) {
+	start := idx + 2
+	end := start
+	b := strings.Builder{}
+
+	for i := start; i < len(tokens); i++ {
+		if tokens[i].chunk == "]" {
+			end = i
+			break
+		}
+		b.WriteString(tokens[i].chunk)
+	}
+	n, err := strconv.ParseUint(b.String(), 10, 32)
+	if err != nil {
+		panic(err)
+	}
+	return uint16(n), end
+}
+
+func isAppendix(tokens []Token, i int) bool {
+	if tokens[i].chunk != "[" {
+		return false
+	}
+	symbol := Symbol{idx: i, tokens: tokens}
+	symbol.next()
+	return symbol.chunk == "^"
 }
 
 func isLink(tokens []Token, i int) bool {
@@ -285,6 +318,11 @@ func parseNote(in string) (uint16, int) {
 		panic(err)
 	}
 	return uint16(n), idx
+}
+
+func writeAppendix(buf *bytes.Buffer, n uint16, note string) {
+	fmt.Fprintf(buf, `<sup class="ref">%d</sup>`, n)
+	fmt.Fprintf(buf, `<span class="note" id="note-%d"><sup>%d</sup>%s</span>`, n, n, note)
 }
 
 func writeLink(buf *bytes.Buffer, target string, display string, class string) {

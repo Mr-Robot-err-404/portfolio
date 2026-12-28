@@ -362,6 +362,7 @@ func (symbol *Symbol) previous() {
 		symbol.Token = token
 		return
 	}
+	symbol.Token = Token{}
 }
 
 func (symbol *Symbol) next() {

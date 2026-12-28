@@ -6,9 +6,9 @@ series: glassheap
 episode: 2
 ---
 
-It's worth clarifying that the goal of this series is **not** to build a CPU emulator (contrary to all the evidence), but rather to understand memory. The emulator offers a powerful primitive, which allows us to visualise how allocators, garbage collectors and memory leaks manifest in the machine's memory. I will start building the visualiser as soon as our emulator can run a simple program.
+It's worth clarifying that the goal of this series is **not** to build a CPU emulator (contrary to how it looks), but rather to understand memory. The emulator offers a powerful primitive, which allows us to visualise how allocators, garbage collectors and memory leaks manifest in the machine's memory. I will start building the visualiser as soon as the emulator can run a simple program.
 
-In the previous episode, [Why on Earth am I building a CPU emulator?](https://doctorschultz.dev/writing/glassheap_is_born), we compiled a simple "guest" program with the intent to print "Hellope" without the help of the physical machine. The ELF file was compiled, the RAM loaded into my RISC-V emulator, and the first instruction was fetched, decoded and executed.[^1]
+In the previous episode, [Why on Earth am I building a CPU emulator?](https://doctorschultz.dev/writing/glassheap_is_born), we compiled a simple `guest` program with the intent to print "Hellope!" without the help of the physical machine. The ELF file was compiled, the RAM loaded into my RISC-V emulator, and the first instruction was fetched, decoded and executed.[^1]
 
 ### Source of truth
 
@@ -44,7 +44,7 @@ pc            0000000000001000
  ...
 ```
 
-For a missing instruction: I only care about the line below `IN`, which shows `00000297 auipc`. For correctness: I need the `pc` value and the snapshot of all 32 registers.[^2] My emulator then outputs its own CPU dump to match the structure of QEMU.
+For a missing instruction, I only care about the line below `IN`, which shows `00000297 auipc`. For correctness, I need the `pc` value and the snapshot of all 32 registers.[^2] My emulator then outputs its own CPU dump to match the structure of QEMU.
 
 To compare the two CPU dumps, I wrote a small tool called `hunt`: it parses the two outputs, iterates through each instruction and compares every register side by side, returning the first mismatch found or the first missing instruction.[^3]
 
@@ -53,7 +53,7 @@ odin run tool/hunt -- qemu_cpu_dump.txt hellope_cpu_dump.txt
 Next missing instruction :: 0x80000004:  ea010113          addi                    sp,sp,-352
 ```
 
-At this point, I had abundant optimism that the next steps would consist of reading the spec, implementing the instruction, and repeating until I had a working program. However, I was blindsided by a fateful detour: compressed instructions. 
+At this point, I felt abundant optimism that the next steps would merely consist of reading the spec, implementing the instruction, and repeating until I had a working program. However, I was blindsided by a fateful detour: compressed instructions. 
 
 ### Compressed Instructions
 
@@ -198,7 +198,7 @@ main :: proc() {
 	for {
 		idx := cpu.pc - RAM_OFFSET
 		ins := read(ram, i32(idx), u32)
-		seek: u64 = 4
+		seek := u64(4)
 
 		if !is_32_bit(ins) {
 			ins = decompress_16_bit(u16(ins))
@@ -228,7 +228,10 @@ After getting more familiar with parsing different formats, and using `hunt` to 
 odin run .
 Hellope!
 ```
-[^1]: Previously every code snippet compiled into one program, but it's now reduced to core concepts, as the code's complexity has grown.
-[^2]: Note that the snapshot occurs **before** the instruction is executed.
+
+Episode 3 will introduce the `glassheap` visualiser, to give myself and any poor readers some life :)
+
+[^1]: Previously every code snippet compiled into one program, but I've reduced it to core concepts as the complexity has grown.
+[^2]: The snapshot occurs **before** the instruction is executed.
 [^3]: QEMU has startup instructions which `hunt` skips. 
-[^4]: SYSCON is received in the `sw` instruction in a similar way.
+[^4]: Likewise, SYSCON is received within the `sw` instruction.
