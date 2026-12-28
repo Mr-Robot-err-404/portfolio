@@ -265,8 +265,7 @@ for {
 }
 ```
 
-This is the core loop: read a 32-bit instruction `ins` from RAM at the `pc` value, decode, execute then move the pc forward by 4 bytes.
-In order to decode instructions, we have to understand the RISC-V formats, and use [this RISC-V instruction reference](https://msyksphinz-self.github.io/riscv-isadoc/html/rvi.html) to execute an instruction.
+This is the core loop: read a 32-bit instruction `ins` from RAM at the `pc` value, decode, execute then move the pc forward by 4 bytes. In order to decode instructions, we have to understand the RISC-V formats, and use [this RISC-V instruction reference](https://msyksphinz-self.github.io/riscv-isadoc/html/rvi.html) to execute an instruction.
 
 A sensible way to get going is to look at the first few instructions emitted from llvm's object dump: 
 
@@ -293,8 +292,7 @@ Fields :: rd, rs1, funct3, funct7 & imm.
 FUNCT3 :: used to narrow down instruction if OPCODE is a category.
 ```
 
-In the case of `auipc`, the opcode maps directly to the instruction, rather than a category. 
-The format is of Type-U, which the spec defines as follows: 
+In the case of `auipc`, the opcode maps directly to the instruction, rather than a category. The format is of Type-U, which the spec defines as follows: 
 
 ```
 add upper immediate to pc
