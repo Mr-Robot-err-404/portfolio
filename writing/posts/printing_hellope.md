@@ -176,8 +176,6 @@ case .SB:
 	switch address {
 	case UART:
 		fmt.printf("%c", value)
-	case SYSCON:
-		// return POWER_OFF action
 	case:
 		// Write to memory as the default case, which is just our own []byte of RAM
 		ram[address - RAM_OFFSET] = value
@@ -231,7 +229,7 @@ Hellope!
 
 Episode 3 will introduce the `glassheap` visualiser, to give myself and any poor readers some life :)
 
-[^1]: Previously every code snippet compiled into one program, but I've reduced it to core concepts as the complexity has grown.
+[^1]: Previously every code snippet compiled into one program, but going forward, I've reduced it to core concepts as the complexity has grown.
 [^2]: The snapshot occurs **before** the instruction is executed.
 [^3]: QEMU has startup instructions which `hunt` skips. 
 [^4]: Likewise, SYSCON is received within the `sw` instruction.

@@ -405,6 +405,6 @@ $ odin run .
 panic: unimplemented instruction: e8010113
 ```
 
-`auipc` now works, but `addi` and dozens more need to be implemented before "Hellope!" shows up... all to be continued in part two. 
+`auipc` now works, but `addi` and dozens more need to be implemented before "Hellope!" shows up... all to be continued in [Episode Two](https://doctorschultz.dev/writing/printing_hellope). 
 
 **Have I just written the first "Hello, World" tutorial that fails to print "Hello, World"?**
