@@ -175,6 +175,10 @@ sup a, .ref { color: var(--schultz); }
 .posts .sub { color: var(--faded); font-size: 14px; }
 
 @media (max-width: 1480px) {
+  :root { --gap: 32px; --note: 190px; }
+}
+
+@media (max-width: 1340px) {
   :root { --gap: 0px; }
   .note { float: none; display: block; width: auto; margin: var(--s2) 0 0 var(--s3); }
 }
