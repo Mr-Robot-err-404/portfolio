@@ -82,6 +82,11 @@ func main() {
 		writeHTML(w, page)
 	})
 
+	mux.HandleFunc("GET /rss.xml", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml; charset=utf-8")
+		w.Write(writing.BuildRSSFeed(articles))
+	})
+
 	mux.HandleFunc("GET /writing/{$}", func(w http.ResponseWriter, r *http.Request) {
 		writeHTML(w, list)
 	})
