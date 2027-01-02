@@ -118,7 +118,7 @@ parse_type_i :: proc(ins: u32) -> TypeI {
 	}
 }
 
-assemble_type_i :: proc(imm, rs1, rd: u32, op: OPCODE, funct3: I_Funct3) -> u32 {
+assemble_type_i :: proc(imm: u32, rs1: u32, rd: u32, op: OPCODE, funct3: I_Funct3) -> u32 {
 	return(
 		((imm & MASK_12BIT) << 20) |
 		((rs1 & MASK_5BIT) << 15) |
@@ -196,7 +196,7 @@ main :: proc() {
 	for {
 		idx := cpu.pc - RAM_OFFSET
 		ins := read(ram, i32(idx), u32)
-		seek := u64(4)
+		seek: u64 = 4
 
 		if !is_32_bit(ins) {
 			ins = decompress_16_bit(u16(ins))

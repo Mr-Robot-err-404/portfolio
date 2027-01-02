@@ -280,6 +280,12 @@ func isField(tokens []Token, i int) bool {
 	if symbol.chunk != ":" && symbol.chunk != "=" {
 		return false
 	}
+	symbol.next()
+
+	if isType(tokens, symbol.idx) {
+		symbol.next()
+		return symbol.chunk != "="
+	}
 	symbol.idx = i
 	return nestedInStruct(&symbol)
 }
